@@ -1,0 +1,31 @@
+# Manifeste — rabbit-shop-maj-3.zip
+# Baseline : rabbit-shop-1.zip (archive d'origine fournie), comparaison octet à octet
+# Statut : PREPARE + type-check OK (tsc --noEmit) ; build Next complet non exécuté (Google Fonts inaccessible dans le sandbox) ; NON déployé
+
+[included]
+web/app/aide/ClientAide.tsx
+web/app/conditions/page.tsx
+web/app/home-cinematic.css
+web/app/tarifs/page.tsx
+web/components/PosterSection.tsx
+web/components/TarifsSection.tsx
+web/components/TrustMarquee.tsx
+web/lib/aide-faq-data.ts
+web/lib/faq-data.js
+web/lib/pricing.ts
+web/lib/seo.js
+web/public/IMAGES/affiche-grille-tarifaire-mobile.webp
+web/public/IMAGES/affiche-grille-tarifaire-pc.webp
+
+[converted_webp]
+web/public/IMAGES/affiche-grille-tarifaire-pc.webp      <- 462160.png (1672x941, 1,87 Mo -> 214 Ko, q85)
+web/public/IMAGES/affiche-grille-tarifaire-mobile.webp  <- 462161.png (941x1672, 2,08 Mo -> 278 Ko, q85)
+(PNG d'origine conservés chez l'utilisateur, non inclus dans le projet)
+
+[deleted_not_packaged]
+(aucun)
+
+[excluded_for_safety]
+.env, .env.local, .env.production, api/.env  (secrets, jamais empaquetés)
+node_modules/, .next/, api/prisma/dev.db  (dépendances, build, base locale)
+web/tsconfig.tsbuildinfo  (régénérés par npm install / tsc, hors livraison)

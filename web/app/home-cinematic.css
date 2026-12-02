@@ -909,7 +909,13 @@
     border-radius: 20px;
     overflow: hidden;
   }
-  .home-cinema .poster-frame img { border-radius: 20px; }
+  .home-cinema .poster-frame picture { display: block; }
+  .home-cinema .poster-frame img { display: block; width: 100%; height: auto; aspect-ratio: 1672 / 941; border-radius: 20px; }
+  /* Mobile / tablette : affiche portrait 941 × 1672, largeur plafonnée pour ne pas devenir immense */
+  @media (max-width: 900px) {
+    .home-cinema .poster-frame { max-width: 34rem; }
+    .home-cinema .poster-frame img { aspect-ratio: 941 / 1672; }
+  }
   
   /* ---------------------------------------------------------------
      FAQ (No. 10)
