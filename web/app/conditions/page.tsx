@@ -6,7 +6,7 @@ import CharSplitHeading from '@/components/CharSplitHeading'
 import { CHEZ_FLORENCE_IMAGE_POOL } from '@/lib/chezFlorenceLetters'
 import '@/components/LegalPage.css'
 import { SITE_URL, jsonLdScript, getBreadcrumbJsonLd } from '@/lib/seo'
-import { PRICE_FORMATS, formatFcfa, formatRabbits } from '@/lib/pricing'
+import { PROMO_OFFERS, formatFcfa, formatRabbits } from '@/lib/pricing'
 
 export const metadata = {
   title: 'Conditions Générales de Vente — CHEZ FLORENCE à Azaguié',
@@ -36,15 +36,17 @@ const SECTIONS: LegalSection[] = [
     body: ['Les prix sont exprimés en Francs CFA (FCFA) et sont fermes au moment de la commande. Ils ne comprennent pas les frais de livraison, qui sont facturés en supplément selon la zone.'],
     subs: [
       { title: '3.1 Tarifs en vigueur', table: { headers: ['Format', 'Prix TTC'], rows: [
-        ...PRICE_FORMATS.map((f): [string, string] => [
-          `${f.label} (${formatRabbits(f.rabbits)})`,
-          f.discount > 0 ? `${f.formula} − ${formatFcfa(f.discount)}` : f.formula,
+        ...PROMO_OFFERS.map((o): [string, string] => [
+          o.id === 'resto'
+            ? `${o.label} (${formatRabbits(o.rabbits)} de plus de 2\u00A0kg chacun)`
+            : `${o.label} (${formatRabbits(o.rabbits)})`,
+          `${formatFcfa(o.price)} (au lieu de ${formatFcfa(o.oldPrice)})`,
         ]),
       ] } },
       { title: '3.2 Modes de paiement acceptés', items: ['Espèces — au retrait à Azaguié Gare', 'Orange Money', 'MTN Mobile Money', 'Wave (sur demande)'] },
       { title: '3.3 Conditions de paiement', body: [
         'Pour les commandes particuliers : paiement intégral au retrait ou à la livraison.',
-        'Pour les commandes restaurateur (lot de 6+) : acompte de 30 % à la réservation, solde à la livraison.',
+        'Pour les commandes restaurateur (lot de 5 lapins ou plus) : acompte de 30 % à la réservation, solde à la livraison.',
         'Pour les réservations : acompte de 30 % exigé. Sans paiement sous 24 heures, la réservation est annulée et le lapin remis en vente.',
       ] },
     ],
@@ -54,7 +56,7 @@ const SECTIONS: LegalSection[] = [
     body: ['La commande s\u2019effectue exclusivement via WhatsApp au +225 01 42 50 77 50 ou par clic sur les boutons de commande du site.'],
     subs: [
       { title: '4.1 Processus de commande', ordered: true, items: [
-        'Le client choisit son format (unité, duo, lot) et éventuellement la race',
+        'Le client choisit son offre (lapin jeune ou prix resto) et éventuellement la race',
         'Le client envoie sa demande via WhatsApp',
         'Chez Florence confirme la disponibilité sous 30 minutes (horaires d\u2019ouverture)',
         'Le client valide la commande et procède au paiement (ou acompte)',

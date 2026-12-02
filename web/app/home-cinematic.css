@@ -654,6 +654,21 @@
   .home-cinema .price-amount { font-family: var(--font-pixel); font-size: 2.2rem; color: var( --paper-deep); line-height: 1; }
   .home-cinema .price-amount span { font-family: var(--font-label); font-size: 0.9rem; margin-left: 6px; opacity: 0.6; }
   .home-cinema .price-sub { font-size: 0.85rem; opacity: 0.6; margin: 10px 0 24px; }
+  /* Grille à 2 offres à prix barré (lapin jeune / prix resto) */
+  .home-cinema .pricing-grid--offers { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; margin-left: auto; margin-right: auto; }
+  .home-cinema .price-old {
+    display: block;
+    font-family: var(--font-pixel);
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--paper-deep);
+    opacity: 0.55;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--rust);
+    margin-bottom: 12px;
+  }
+  .home-cinema .price-old span:not(.sr-only) { font-family: var(--font-label); font-size: 0.7rem; margin-left: 5px; }
   .home-cinema .price-cta {
     margin-bottom: 0;
   }
@@ -922,6 +937,7 @@
     }
     .home-cinema .project-item { flex-basis: 78vw; }
     .home-cinema .price-card.featured { transform: none; }
+    .home-cinema .pricing-grid--offers { grid-template-columns: 1fr; max-width: none; }
     .home-cinema .section-title { font-size: 10vw; }
     .home-cinema .editorial-head__row {
       grid-template-columns: 1fr;

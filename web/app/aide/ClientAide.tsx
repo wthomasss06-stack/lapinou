@@ -25,7 +25,7 @@ const CATEGORIES: FaqCategory[] = [
       {
         question: 'Comment passer commande chez Florence ?',
         answerHtml: `La commande se passe en 3 étapes simples :<br /><br />
-          1. <strong>Choisissez</strong> votre format (unité, duo, ou lot restaurateur) sur notre site.<br />
+          1. <strong>Choisissez</strong> votre offre (lapin jeune ou prix resto) sur notre site.<br />
           2. <strong>Cliquez</strong> sur le bouton WhatsApp correspondant — un message pré-rempli s'ouvre.<br />
           3. <strong>Envoyez</strong> votre message. Nous confirmons la disponibilité sous 30 minutes.<br /><br />
           Vous pouvez aussi nous écrire directement sur WhatsApp au <strong>${WHATSAPP_DISPLAY}</strong> avec la race et le format souhaité.`,
@@ -88,7 +88,7 @@ const CATEGORIES: FaqCategory[] = [
       },
       {
         question: 'Proposez-vous un paiement échelonné ?',
-        answerHtml: `Pour les commandes <strong>restaurateur</strong> (lot de 6+), un paiement en 2 fois est possible : 50 % à la commande, 50 % à la livraison. Pour les particuliers, le paiement se fait en une seule fois.`,
+        answerHtml: `Pour les commandes <strong>restaurateur</strong> (lot de 5 lapins ou plus), un paiement en 2 fois est possible : 50 % à la commande, 50 % à la livraison. Pour les particuliers, le paiement se fait en une seule fois.`,
       },
       {
         question: 'Y a-t-il une garantie remboursement ?',

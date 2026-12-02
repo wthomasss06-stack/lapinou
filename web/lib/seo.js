@@ -5,7 +5,7 @@
 // tarifs changent, tout se met à jour depuis ce seul fichier.
 
 import { cld } from './cloudinary'
-import { PRICE_PER_KG, PRICE_FORMATS, formatFcfa } from './pricing'
+import { PRICE_PER_KG, PRICE_FORMATS, PROMO_OFFERS, formatFcfa } from './pricing'
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://chez-florence.vercel.app').replace(/\/$/, '')
 
@@ -22,7 +22,8 @@ export const BUSINESS = {
   telephoneE164: '+2250142507750',   // format schema.org / tel: — pas d'espaces
   telephoneDisplay: '+225 01 42 50 77 50',
   email: 'wthomasss06@gmail.com',
-  priceRange: `${formatFcfa(PRICE_PER_KG)} le kilo`,
+  // Fourchette des offres à prix barré (PROMO_OFFERS) : du lapin jeune au prix resto
+  priceRange: `${formatFcfa(Math.min(...PROMO_OFFERS.map((o) => o.price)))} - ${formatFcfa(Math.max(...PROMO_OFFERS.map((o) => o.price)))}`,
   currenciesAccepted: 'XOF',
   paymentAccepted: 'Cash, Orange Money, MTN Mobile Money, Wave',
   address: {
@@ -43,8 +44,10 @@ export const BUSINESS = {
 }
 
 // ─── Tarifs (dérivés de lib/pricing.ts — plus rien n'est saisi à la main) ─────
-// Prix du kilo fixe ; chaque format = poids × tarif/kg − remise.
+// Offres affichées sur le site : prix fixes (PROMO_OFFERS).
+// perKg / formats : tarif au kilo utilisé côté catalogue et API (poids × tarif/kg − remise).
 export const PRICING = {
+  offers: PROMO_OFFERS.map((o) => ({ id: o.id, label: o.label, rabbits: o.rabbits, price: o.price, oldPrice: o.oldPrice })),
   perKg: PRICE_PER_KG,
   formats: PRICE_FORMATS.map((f) => ({ id: f.id, label: f.label, rabbits: f.rabbits, discount: f.discount })),
 }

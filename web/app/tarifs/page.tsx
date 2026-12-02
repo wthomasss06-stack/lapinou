@@ -8,11 +8,11 @@ import { SITE_URL, jsonLdScript, getBreadcrumbJsonLd } from '@/lib/seo'
 
 export const metadata: Metadata = {
   title: 'Tarifs des lapins de race — CHEZ FLORENCE à Azaguié',
-  description: 'Consultez les tarifs des lapins de race CHEZ FLORENCE à Azaguié Gare : à l’unité, en duo ou en format restaurateur.',
+  description: 'Consultez les tarifs des lapins de race CHEZ FLORENCE à Azaguié Gare : lapin jeune à prix réduit ou prix resto pour les restaurateurs.',
   alternates: { canonical: '/tarifs' },
   openGraph: {
     title: 'Tarifs des lapins — CHEZ FLORENCE à Azaguié',
-    description: 'Tarifs à l’unité, en duo et pour les professionnels, avec retrait à Azaguié Gare ou livraison selon la zone.',
+    description: 'Tarifs du lapin jeune et prix resto pour les professionnels, avec retrait à Azaguié Gare ou livraison selon la zone.',
     url: `${SITE_URL}/tarifs`,
     type: 'website',
   },
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 
 // L'affiche /affiche-grille-tarifaire-chez-florence.png contient encore
 // l'ancienne grille (15 000 / 25 000 / 80 000 FCFA). Elle est masquée tant
-// qu'elle n'a pas été refaite avec le prix du kilo à 6 000 FCFA et les
-// nouvelles remises — repasser à true une fois la nouvelle affiche en place.
+// qu'elle n'a pas été refaite avec les offres actuelles (lapin jeune 10 000 FCFA,
+// prix resto 45 000 FCFA) — repasser à true une fois la nouvelle affiche en place.
 const SHOW_PRICE_POSTER = false
 
 export default function TarifsPage() {
@@ -47,7 +47,7 @@ export default function TarifsPage() {
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white mb-6">La grille tarifaire CHEZ FLORENCE</h2>
           <Image
             src="/affiche-grille-tarifaire-chez-florence.png"
-            alt="Grille tarifaire CHEZ FLORENCE : à l’unité, duo et format restaurateur à Azaguié"
+            alt="Grille tarifaire CHEZ FLORENCE : lapin jeune et prix resto à Azaguié"
             width={1664}
             height={2080}
             sizes="(max-width: 768px) 100vw, 48rem"

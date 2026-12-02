@@ -2,9 +2,12 @@
 // ═══════════════════════════════════════════════════════════════════
 //  Tarification — SOURCE DE VÉRITÉ côté front (affichage)
 //
-//  Un seul prix du kilo, fixe. Tout ce que le site affiche (simulateur,
-//  formats, ticker, CGV, FAQ, JSON-LD) se déduit de PRICE_PER_KG et des
-//  remises ci-dessous.
+//  Deux sources d'affichage :
+//   • PROMO_OFFERS (en bas de fichier) : les deux offres à prix barré de la
+//     landing — lapin jeune, prix resto. Le ticker, la FAQ, le JSON-LD et les
+//     CGV s'en déduisent.
+//   • PRICE_PER_KG + remises : le prix du kilo fixe (balance/simulateur,
+//     masqué sur la landing) et le prix des fiches du catalogue.
 //
 //  Le prix réellement enregistré en base est calculé par l'API
 //  (api/src/lib/pricing.js) — ce fichier n'est que le miroir d'affichage.
@@ -97,3 +100,41 @@ export function formatRabbits(n: number): string {
 export function formatDiscount(discount: number): string {
   return discount > 0 ? `\u2212${formatFcfa(discount)}` : formatFcfa(0)
 }
+
+// ─── Offres à prix barré (section Tarifs de la landing) ───────────────────────
+// Prix fixes, indépendants du prix au kilo : affichage uniquement (le prix
+// enregistré en base pour une réservation reste calculé par l'API).
+export type PromoOffer = {
+  id: 'jeune' | 'resto'
+  icon: string
+  label: string
+  /** Nombre de lapins de l'offre */
+  rabbits: number
+  /** Ancien prix (affiché barré), en FCFA */
+  oldPrice: number
+  /** Vrai prix, en FCFA */
+  price: number
+  /** Points affichés sous le bouton */
+  details: string[]
+}
+
+export const PROMO_OFFERS: PromoOffer[] = [
+  {
+    id: 'jeune',
+    icon: '🐇',
+    label: 'Lapin jeune',
+    rabbits: 1,
+    oldPrice: 15000,
+    price: 10000,
+    details: ['1 lapin jeune', 'Retrait ou livraison'],
+  },
+  {
+    id: 'resto',
+    icon: '📦',
+    label: 'Prix resto',
+    rabbits: 5,
+    oldPrice: 65000,
+    price: 45000,
+    details: ['5 lapins', 'Plus de 2\u00A0kg chacun', 'Retrait ou livraison'],
+  },
+]
