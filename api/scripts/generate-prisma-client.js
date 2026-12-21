@@ -33,3 +33,12 @@ try {
   console.error('[postinstall] Échec de la génération du client Prisma.')
   process.exit(1)
 }
+
+// Migration automatique des tables (prisma db push), PILOTÉE PAR VARIABLES D'ENVIRONNEMENT :
+// uniquement si NODE_ENV=production ET RUN_DB_PUSH=1, via DIRECT_URL (connexion Neon sans pooler).
+// Ça tourne dans `npm install`, donc quelle que soit la « Build Command » configurée sur Render
+// (même le simple `npm install` par défaut) — rien à recopier dans le dashboard.
+// Un échec fait échouer le build : Render garde l'ancienne version en ligne. Voir db-migrate.js.
+const { migrateIfEnabled } = require('./db-migrate')
+const migrationCode = migrateIfEnabled()
+if (migrationCode !== 0) process.exit(migrationCode)

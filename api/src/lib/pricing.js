@@ -1,21 +1,31 @@
 // api/src/lib/pricing.js
 // ═══════════════════════════════════════════════════════════════════
-//  Tarification — SOURCE DE VÉRITÉ côté serveur
+//  Tarification
 //
-//  Prix du kilo fixe (6 000 FCFA) : tout le catalogue se déduit du poids.
-//  Le prix d'une fiche = poids × tarif/kg. Les remises par format (duo, lot)
-//  s'appliquent sur le total d'une commande, pas sur le prix d'une fiche.
-//  Quand l'admin saisit un poids (kg) sur une fiche, le prix est calculé
-//  ici — jamais fait confiance à un prix envoyé par le navigateur.
+//  Depuis décembre 2026 le prix d'un lapin n'est PLUS déduit de son poids :
+//  l'admin saisit le montant (FCFA) à la main sur chaque fiche, et c'est ce
+//  montant qui est enregistré (cf. rabbits.service.js). Le poids reste un champ
+//  purement informatif (affiché sur la fiche), validé ici par parseWeightKg.
 //
-//  Miroir côté front (affichage du simulateur) : web/lib/pricing.ts
-//  → pour changer le tarif sans toucher au code, définir PRICE_PER_KG
-//    sur Render ET NEXT_PUBLIC_PRICE_PER_KG sur Vercel avec la même valeur.
+//  Règle commerciale : un lapin vaut 15 000 FCFA (prix de référence) ; on peut
+//  le réduire jusqu'à 10 000 FCFA (plancher), jamais en dessous. Le plancher est
+//  appliqué ici, côté serveur, à tout prix saisi (rabbits.service.js).
+//  ⚠️ Miroir front : web/lib/pricing.ts (PRICE_REFERENCE / PRICE_FLOOR) — un test
+//  vérifie que les deux valeurs restent identiques.
+//
+//  Ce qui subsiste du tarif au kilo (6 000 FCFA/kg) est OBSOLÈTE : plus aucune
+//  page publique ne l'affiche (simulateur et grille masqués). Il ne sert plus
+//  qu'à la route GET /api/pricing et ne doit jamais écraser un prix saisi.
 // ═══════════════════════════════════════════════════════════════════
 
-const DEFAULT_PRICE_PER_KG = 6000 // FCFA / kg
+/** Prix de référence d'un lapin, en FCFA. */
+const PRICE_REFERENCE = 15000
+/** Plancher : réduction possible jusqu'à ce prix par lapin, jamais en dessous. */
+const PRICE_FLOOR = 10000
 
-// Bornes de validation d'un poids saisi en admin. 15 kg couvre largement le
+const DEFAULT_PRICE_PER_KG = 6000 // FCFA / kg (obsolète)
+
+// Bornes de validation d'un poids saisi en admin (information, plus un prix). 15 kg couvre largement le
 // Géant des Flandres (race la plus lourde du catalogue) avec de la marge.
 const MIN_WEIGHT_KG = 0.1
 const MAX_WEIGHT_KG = 15
@@ -63,20 +73,15 @@ function priceForWeight(kg, pricePerKg = PRICE_PER_KG) {
 }
 
 /**
- * Applique la règle « poids saisi ⇒ prix déduit » sur un payload de fiche lapin.
+ * Normalise le champ `weight` d'un payload de fiche lapin — SANS toucher au prix.
  *
- *  - poids renseigné  → `weight` est normalisé et `price` est ÉCRASÉ par
- *                       poids × tarif/kg (le prix éventuellement envoyé est ignoré)
- *  - poids absent     → payload inchangé (prix manuel conservé / exigé par l'appelant)
+ *  - poids renseigné  → normalisé (virgule acceptée, arrondi au gramme, bornes vérifiées)
+ *  - poids vide       → `weight: null` (champ facultatif)
  *  - clé `weight` absente du payload (PATCH partiel) → rien n'est touché
  */
-function applyWeightPricing(data) {
+function normalizeWeight(data) {
   if (!data || !Object.prototype.hasOwnProperty.call(data, 'weight')) return data
-
-  const weight = parseWeightKg(data.weight)
-  if (weight === null) return { ...data, weight: null }
-
-  return { ...data, weight, price: priceForWeight(weight) }
+  return { ...data, weight: parseWeightKg(data.weight) }
 }
 
 /** Infos publiques exposées par GET /api/pricing (lecture du tarif en vigueur). */
@@ -90,6 +95,8 @@ function getPublicPricing() {
 }
 
 module.exports = {
+  PRICE_REFERENCE,
+  PRICE_FLOOR,
   DEFAULT_PRICE_PER_KG,
   PRICE_PER_KG,
   MIN_WEIGHT_KG,
@@ -97,6 +104,6 @@ module.exports = {
   resolvePricePerKg,
   parseWeightKg,
   priceForWeight,
-  applyWeightPricing,
+  normalizeWeight,
   getPublicPricing,
 }

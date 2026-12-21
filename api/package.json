@@ -15,7 +15,7 @@
     "db:studio": "prisma studio --schema=prisma/schema.prisma",
     "db:reset": "prisma db push --force-reset --schema=prisma/schema.prisma",
     "db:generate:prod": "prisma generate --schema=prisma/schema.production.prisma",
-    "db:push:prod": "prisma db push --schema=prisma/schema.production.prisma",
+    "db:push:prod": "node scripts/db-migrate.js",
     "db:seed:prod": "prisma db seed -- --schema=prisma/schema.production.prisma",
     "db:studio:prod": "prisma studio --schema=prisma/schema.production.prisma",
     "db:setup": "npm run db:generate && npm run db:push && npm run db:seed"

@@ -171,4 +171,45 @@ async function sendContactEmail({ name, email, subject, message }) {
   console.log('[email] ✓ Message contact envoyé à l\'admin')
 }
 
-module.exports = { sendReservationEmails, sendContactEmail }
+// ─── Alerte « Nouvelle visite » (analytique maison) ───────────────────────────
+// Envoyée à l'admin quand un visiteur qui a ACCEPTÉ les statistiques arrive sur le site.
+// Aucune donnée personnelle : zone approximative, provenance, appareil. Retourne true si l'email est parti.
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+function templateNouvelleVisite({ place, subjectPlace, source, device, browser, landingPath, when }) {
+  const time = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Abidjan' }).format(when)
+  return {
+    subject: `🐇 Nouvelle visite — ${subjectPlace}`,
+    html: `
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #1a1a1a;">
+  <h1 style="font-size: 20px;">🐇 Nouvelle visite sur Chez Florence</h1>
+  <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+    <tr><td style="padding: 4px 0; color: #666; width: 110px;">Zone</td><td>${escapeHtml(place)}</td></tr>
+    <tr><td style="padding: 4px 0; color: #666;">Provenance</td><td>${escapeHtml(source)}</td></tr>
+    <tr><td style="padding: 4px 0; color: #666;">Appareil</td><td>${escapeHtml(device)} · ${escapeHtml(browser)}</td></tr>
+    <tr><td style="padding: 4px 0; color: #666;">Page d'arrivée</td><td>${escapeHtml(landingPath || '/')}</td></tr>
+    <tr><td style="padding: 4px 0; color: #666;">Heure (Abidjan)</td><td>${escapeHtml(time)}</td></tr>
+  </table>
+  <p style="color: #999; font-size: 12px; margin-top: 24px;">
+    Visiteur ayant accepté les statistiques anonymes — aucune adresse IP n'est conservée. Détail dans l'onglet Analytics du back-office.
+  </p>
+</body>
+</html>`,
+  }
+}
+
+async function sendNewVisitorAlert(visit) {
+  if (!resend || !config.adminEmail) return false
+  try {
+    await resend.emails.send({ from: config.emailFrom, to: config.adminEmail, ...templateNouvelleVisite(visit) })
+    return true
+  } catch (err) {
+    console.error('[email] ✗ Échec alerte nouvelle visite:', err.message)
+    return false
+  }
+}
+
+module.exports = { sendReservationEmails, sendContactEmail, sendNewVisitorAlert }

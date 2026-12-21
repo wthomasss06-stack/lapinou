@@ -6,7 +6,6 @@
 
 const { PrismaClient } = require('@prisma/client')
 const prisma = new PrismaClient()
-const { priceForWeight } = require('../src/lib/pricing')
 
 // URLs publiques Unsplash pour les photos (fonctionnent en prod sans upload local)
 const rabbits = [
@@ -36,7 +35,7 @@ const rabbits = [
     birthDate: new Date('2025-01-20'),
     weight: 2.1,
     description: 'Lapins Rex au pelage incroyablement doux. Curieux et joueurs, ils aiment explorer leur environnement. Parfaits pour une famille.',
-    price: 10000,
+    price: 15000,
     priceNote: null,
     stock: 3,
     photos: [
@@ -52,7 +51,7 @@ const rabbits = [
     birthDate: new Date('2025-04-01'),
     weight: 1.8,
     description: 'Angoras français avec une fourrure magnifique. Nécessitent un brossage régulier mais sont très affectueux.',
-    price: 9000,
+    price: 15000,
     priceNote: 'Kit toilettage offert',
     stock: 4,
     photos: [
@@ -69,7 +68,7 @@ const rabbits = [
     birthDate: new Date('2025-02-10'),
     weight: 1.5,
     description: "Petits hollandais bicolores pleins d'énergie. Ils adorent jouer avec des jouets et apprennent vite les tours.",
-    price: 8500,
+    price: 12000,
     priceNote: null,
     stock: 8,
     photos: [
@@ -92,8 +91,8 @@ async function main() {
     await prisma.rabbit.create({
       data: {
         ...rabbit,
-        // Tarif unique au kilo : le prix de chaque fiche se déduit du poids
-        price: rabbit.weight ? priceForWeight(rabbit.weight) : rabbit.price,
+        // Prix saisi par fiche (référence 15 000 FCFA, plancher 10 000 — cf. src/lib/pricing.js)
+        price: rabbit.price,
         status: rabbit.stock > 0 ? 'available' : 'sold',
         photos: {
           create: photos,

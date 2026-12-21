@@ -2,7 +2,7 @@
 // Logique métier lapins — pattern Nexura annonces.service
 
 const prisma = require('../config/prisma')
-const { applyWeightPricing } = require('../lib/pricing')
+const { normalizeWeight, PRICE_FLOOR, PRICE_REFERENCE } = require('../lib/pricing')
 
 // Include standard pour toutes les requêtes publiques
 const RABBIT_INCLUDE = {
@@ -63,34 +63,43 @@ async function findById(id) {
 }
 
 // ─── Création (admin) ─────────────────────────────────────────────────────────
-// Tarif unique au kilo : si un poids est saisi, le prix est déduit ICI, côté
-// serveur (cf. lib/pricing.js) — le prix envoyé par le navigateur est ignoré.
-// Sans poids, un prix manuel reste obligatoire.
+// Le prix est SAISI à la main par l'admin (montant en FCFA, par lapin) : il n'est
+// plus déduit du poids. Le poids reste un champ facultatif, purement informatif.
+// Le prix est revalidé ici côté serveur — on ne fait jamais confiance au navigateur.
+const fcfa = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+
 function assertPriceUsable(payload) {
   const price = Number(payload.price)
   if (payload.price === undefined || payload.price === null || payload.price === '' || !Number.isFinite(price) || price < 0) {
-    const err = new Error('Prix manquant : renseignez un poids en kg (le prix se calcule tout seul) ou saisissez un prix.')
+    const err = new Error('Prix manquant ou invalide : saisissez le montant du lapin en FCFA (ex : 12500).')
     err.status = 400
     throw err
   }
-  payload.price = price
+  // FCFA = pas de centimes : on enregistre un entier.
+  payload.price = Math.round(price)
+  // Règle commerciale : 15 000 FCFA de référence, réduction possible jusqu'à 10 000 — pas en dessous.
+  if (payload.price < PRICE_FLOOR) {
+    const err = new Error(`Prix trop bas : le minimum est ${fcfa(PRICE_FLOOR)} FCFA (prix de référence ${fcfa(PRICE_REFERENCE)} FCFA).`)
+    err.status = 400
+    throw err
+  }
 }
 
 async function create(data) {
-  const priced = applyWeightPricing(data)
-  assertPriceUsable(priced)
-  const stock = Math.max(0, parseInt(priced.stock, 10) || 0)
-  const payload = { ...priced, stock, status: stock > 0 ? 'available' : 'sold' }
+  const prepared = normalizeWeight(data)
+  assertPriceUsable(prepared)
+  const stock = Math.max(0, parseInt(prepared.stock, 10) || 0)
+  const payload = { ...prepared, stock, status: stock > 0 ? 'available' : 'sold' }
   return prisma.rabbit.create({ data: payload, include: RABBIT_INCLUDE })
 }
 
 // ─── Mise à jour (admin) ──────────────────────────────────────────────────────
 // Si le stock est modifié manuellement depuis l'admin, on resynchronise le
 // statut automatiquement (sauf si l'admin a explicitement fourni un statut).
+// Prix présent dans la requête → validé tel que saisi ; absent (PATCH partiel)
+// → le prix existant n'est pas touché. Modifier le poids ne change jamais le prix.
 async function update(id, data) {
-  // Poids présent dans la requête → prix recalculé côté serveur.
-  // Poids absent (PATCH partiel) → le prix existant n'est pas touché.
-  const payload = applyWeightPricing({ ...data })
+  const payload = normalizeWeight({ ...data })
   if (payload.price !== undefined) assertPriceUsable(payload)
   if (payload.stock !== undefined) {
     payload.stock = Math.max(0, parseInt(payload.stock, 10) || 0)

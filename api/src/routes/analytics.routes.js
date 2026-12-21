@@ -2,6 +2,9 @@
 const router = require('express').Router()
 const prisma = require('../config/prisma')
 const adminAuth = require('../middlewares/adminAuth.middleware')
+const trackAuth = require('../middlewares/trackAuth.middleware')
+const A = require('../lib/analytics')
+const analytics = require('../services/analytics.service')
 
 // ─── Enregistrer l'acceptation ou le refus de cookies (Public) ───────────────────
 // POST /api/analytics/consent
@@ -90,6 +93,73 @@ router.get('/public-stats', async (req, res, next) => {
   } catch (err) {
     next(err)
   }
+})
+
+// ═══ Analytique maison (port de celle du site de Meera) ═══════════════════════════
+
+// ─── Collecte (serveur à serveur : route Next /api/track → ici) ───────────────────
+// POST /api/analytics/collect   — un événement de la liste fermée
+router.post('/collect', trackAuth, async (req, res) => {
+  const parsed = A.parseCollectBody(req.body)
+  if (!parsed.ok) return res.status(400).json({ recorded: false, error: parsed.error })
+  try {
+    const result = await analytics.recordTrackEvent(parsed.value)
+    analytics.maybePurgeExpired()
+    res.json({ recorded: result.recorded })
+  } catch (err) {
+    // La mesure ne doit jamais faire échouer le site : on logue et on répond « rien enregistré ».
+    console.warn('[analytics] collecte impossible :', err.message)
+    res.json({ recorded: false })
+  }
+})
+
+// POST /api/analytics/arrival   — alerte « Nouvelle visite » (une seule par navigateur, plafonnée par jour)
+router.post('/arrival', trackAuth, async (req, res) => {
+  const parsed = A.parseVisitorKeyBody(req.body)
+  if (!parsed.ok) return res.status(400).json({ outcome: 'invalid' })
+  try {
+    res.json({ outcome: await analytics.recordArrival(parsed.value.visitorKey) })
+  } catch (err) {
+    console.warn('[analytics] alerte impossible :', err.message)
+    res.json({ outcome: 'failed' })
+  }
+})
+
+// POST /api/analytics/forget    — le visiteur retire son consentement : on efface ses données
+router.post('/forget', trackAuth, async (req, res) => {
+  const parsed = A.parseVisitorKeyBody(req.body)
+  if (!parsed.ok) return res.status(400).json({ erased: false })
+  try {
+    res.json({ erased: (await analytics.forgetVisitor(parsed.value.visitorKey)) > 0 })
+  } catch (err) {
+    console.warn('[analytics] effacement impossible :', err.message)
+    res.json({ erased: false })
+  }
+})
+
+// ─── Lecture (Admin) ─────────────────────────────────────────────────────────────
+// GET /api/analytics/overview?days=30   — indicateurs, courbes, classements, entonnoir
+router.get('/overview', adminAuth, async (req, res, next) => {
+  try {
+    res.json({ ...(await analytics.getAnalyticsOverview(A.parsePeriod(req.query.days))), periods: A.PERIOD_CHOICES, retentionDays: A.DETAIL_RETENTION_DAYS })
+  } catch (err) { next(analytics.explainMissingTables(err)) }
+})
+
+// GET /api/analytics/visitors?days=30&page=1   — derniers visiteurs (15 par page)
+router.get('/visitors', adminAuth, async (req, res, next) => {
+  try {
+    const page = Number(req.query.page)
+    res.json(await analytics.listVisitors(A.parsePeriod(req.query.days), Number.isInteger(page) && page >= 1 && page <= 10_000 ? page : 1))
+  } catch (err) { next(analytics.explainMissingTables(err)) }
+})
+
+// GET /api/analytics/visitors/:id   — parcours d'un visiteur
+router.get('/visitors/:id', adminAuth, async (req, res, next) => {
+  try {
+    const journey = await analytics.getVisitorJourney(req.params.id)
+    if (!journey) return res.status(404).json({ error: `Ce visiteur n’existe plus (détail supprimé après ${A.DETAIL_RETENTION_DAYS} jours, ou refus de la mesure).` })
+    res.json(journey)
+  } catch (err) { next(analytics.explainMissingTables(err)) }
 })
 
 module.exports = router

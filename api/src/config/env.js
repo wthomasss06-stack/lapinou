@@ -43,6 +43,10 @@ const config = {
   // Mot de passe admin — protège /api/rabbits (POST/PATCH/DELETE) et /api/admin/*
   adminPassword: process.env.ADMIN_PASSWORD,
 
+  // Analytique maison — secret partagé avec la route Next /api/track (même valeur dans
+  // TRACK_SHARED_SECRET sur Vercel ET sur Render). Sans lui, la collecte est refusée en production.
+  trackSharedSecret: process.env.TRACK_SHARED_SECRET,
+
   // CORS — en prod mettre l'URL Next.js
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3003',
 
