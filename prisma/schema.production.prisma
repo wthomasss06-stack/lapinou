@@ -118,3 +118,47 @@ model VisitStats {
   declined  Int      @default(0)
   total     Int      @default(0)
 }
+
+// ─── Analytique maison (port de celle du site de Meera) ───────────────────────
+// Une ligne VisitorSession par navigateur ayant ACCEPTÉ les statistiques (identifiant
+// aléatoire de 128 bits dans un cookie), des VisitorEvent pour ses actions. Aucune
+// adresse IP, aucun user-agent brut, aucun lien avec Reservation : seulement pays /
+// région / ville approximatifs, type d'appareil, navigateur, provenance, pages et
+// boutons. Détail purgé au-delà de 90 jours (services/analytics.service.js).
+// Tables créées automatiquement à chaque déploiement de l'API (render.yaml : prisma db push) ;
+// à la main si besoin : `cd api && npm run db:push:prod`.
+model VisitorSession {
+  id                 String         @id @default(cuid())
+  visitorKey         String         @unique
+  firstSeenAt        DateTime       @default(now())
+  lastSeenAt         DateTime       @default(now())
+  durationSeconds    Int            @default(0)
+  country            String?
+  region             String?
+  city               String?
+  source             String         @default("direct")
+  landingPath        String?
+  device             String?
+  browser            String?
+  arrivalAlertSentAt DateTime?
+  events             VisitorEvent[]
+
+  @@index([firstSeenAt])
+  @@index([lastSeenAt])
+  @@index([source, firstSeenAt])
+  @@index([country, region, city])
+}
+
+model VisitorEvent {
+  id              String         @id @default(cuid())
+  sessionId       String
+  session         VisitorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  type            String         // visit_start | page_view | click | rabbit_view | reserve_started | reservation_submitted
+  path            String?
+  target          String?        // bouton touché (liste fermée) ou provenance pour visit_start
+  durationSeconds Int?
+  occurredAt      DateTime       @default(now())
+
+  @@index([sessionId, occurredAt])
+  @@index([type, occurredAt])
+}

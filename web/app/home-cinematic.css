@@ -594,6 +594,9 @@
       overflow: hidden;
       color: var(--maroon);
     }
+    /* Dernière carte : pas de marge à droite, sinon elle s'ajoute à la largeur de la
+       piste et la carte 04 n'arrive jamais complètement dans le cadre. */
+    .home-cinema .garantie-row:last-child { margin-right: 0; }
     .home-cinema .garantie-row-mobile-bg {
       display: block;
       position: absolute;
@@ -1047,27 +1050,156 @@
     flex-shrink: 0;
   }
   
+  /* ---------------------------------------------------------------
+     CTA FINAL (No. 07) — photo plein cadre d'un lapin de l'élevage en
+     arrière-plan. Le haut de la section reste « fenêtre » sur le lapin
+     (--cta-window), le texte démarre dessous ; la photo se fond dans le
+     fond de page par un masque (pas de couleur en dur → aucun raccord
+     visible avec la section suivante).
+     --------------------------------------------------------------- */
   .home-cinema .cta-section {
+    --cta-window: clamp(300px, 46vh, 480px);
     width: 100%;
     box-sizing: border-box;
+    min-height: 100vh;
+    isolation: isolate;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     text-align: center;
-    padding: 120px 20px;
+    padding: var(--cta-window) 24px clamp(64px, 10vh, 110px);
   }
-  
+
+  .home-cinema .cta-bg {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: calc(var(--cta-window) + 260px);
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 52%, transparent 100%);
+  }
+  .home-cinema .cta-bg picture,
+  .home-cinema .cta-bg img { display: block; width: 100%; height: 100%; }
+  .home-cinema .cta-bg img {
+    object-fit: cover;
+    object-position: 50% 42%;
+    transform: scale(1.1);
+    will-change: transform;
+  }
+  /* Voiles : haut = logo et bouton MENU lisibles sur la photo ; bas = le
+     kicker et le titre, qui chevauchent le tabouret, restent contrastés. */
+  .home-cinema .cta-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      rgba(58, 47, 34, 0.55) 0%,
+      rgba(58, 47, 34, 0) 26%,
+      rgba(58, 47, 34, 0) 46%,
+      rgba(58, 47, 34, 0.72) 100%
+    );
+  }
+
+  .home-cinema .cta-inner {
+    position: relative;
+    width: 100%;
+    max-width: 62rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1rem, 2.2vw, 1.6rem);
+  }
+
+  .home-cinema .cta-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rust);
+  }
+  .home-cinema .cta-kicker__num {
+    font-family: var(--font-pixel);
+    font-size: 1rem;
+    letter-spacing: 0;
+    color: var(--paper);
+    padding: 4px 10px;
+    border: 1px solid rgba(243, 233, 218, 0.4);
+    border-radius: 999px;
+  }
+
+  .home-cinema .cta-title { text-shadow: 0 2px 24px rgba(58, 47, 34, 0.55); }
+
+  .home-cinema .cta-desc {
+    margin: 0;
+    max-width: 38rem;
+    font-size: clamp(1rem, 1.6vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--paper);
+    opacity: 0.9;
+  }
+
   .home-cinema .cta-btns {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: 16px;
-    margin-top: 28px;
+    margin-top: 0.5rem;
     width: 100%;
   }
-  
+
+  .home-cinema .cta-assurances {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .home-cinema .cta-assurances li {
+    padding: 8px 14px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--paper);
+    background: rgba(58, 47, 34, 0.55);
+    border: 1px solid rgba(243, 233, 218, 0.25);
+    border-radius: 999px;
+    -webkit-backdrop-filter: blur(6px);
+            backdrop-filter: blur(6px);
+  }
+
+  @media (max-width: 768px) {
+    .home-cinema .cta-section {
+      --cta-window: clamp(230px, 38svh, 360px);
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+    /* Cadrage portrait calé à gauche : la tête du lapin (museau, œil, oreille) reste entière. */
+    .home-cinema .cta-bg img { object-position: 6% 38%; }
+    /* Titre compact : 3 lignes au lieu de 4 (le 10vw du reste du site est trop gros ici). */
+    .home-cinema .cta-title { font-size: clamp(1.5rem, 7.4vw, 2.2rem); }
+    .home-cinema .cta-btns { flex-direction: column; }
+    .home-cinema .cta-btns .cf-arrow-btn { width: 100%; justify-content: space-between; }
+    .home-cinema .cta-assurances li { font-size: 0.68rem; padding: 7px 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-cinema .cta-bg img { transform: none; will-change: auto; }
+  }
+
   /* ── Mobile : repasse en flow normal ── */
   @media (max-width: 768px) {
     .home-cinema .hero-title-wrap {

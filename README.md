@@ -66,6 +66,7 @@ CHEZ FLORENCE est une application web complète permettant de présenter des rac
 - Notifications email
 - Tableau de bord
 - Statistiques de ventes
+- Onglet **Analytics** (visiteurs, provenance, pays/villes, boutons touchés, parcours de réservation)
 
 ---
 
@@ -361,15 +362,14 @@ Séquence d'introduction en 3 phases, jouée une fois par session :
 
 ---
 
-## 9. Section CTA — Iris Cinématique
+## 9. Section CTA (No. 07) — photo plein cadre
 
-**Fichier :** `CtaSection.tsx`
+**Fichier :** `CtaSection.tsx` · styles `.cta-*` dans `home-cinematic.css`
 
-- **Effet d'iris** : le fond s'ouvre depuis le centre comme un diaphragme d'appareil photo
-  - `clip-path: circle(0% → 70% → 130%)` piloté par `scrollYProgress`
-- **Zoom subtil** du fond (`scale: 1.08 → 1`) synchronisé
-- **Diagonal wipe** sur l'eyebrow : `clip-path` polygon qui balaie de gauche à droite
-- Titre et sous-titres avec stagger d'entrée `whileInView`
+- **Photo d'un lapin de l'élevage en arrière-plan** : `public/IMAGES/cta-lapin.webp` (desktop) et `cta-lapin-mobile.webp` (recadrage portrait calé sur la tête du lapin), via `<picture>`. Le haut de la section reste « fenêtre » sur le lapin (`--cta-window`), le texte démarre dessous ; la photo se fond dans le fond de page par un `mask-image` (pas de couleur en dur).
+- **Un seul bouton principal** (« Choisir mon lapin » → `/rabbits`) + un secours WhatsApp, et trois assurances (réponse sous 24 h, retrait à Azaguié Gare, livraison encadrée).
+- **Mouvement** (GSAP, uniquement si `prefers-reduced-motion: no-preference`) : parallaxe lente de la photo (`yPercent` + `scale`, scrub) et entrée échelonnée du contenu. Transform/opacity seulement.
+- Pour changer la photo : remplacer les deux fichiers `.webp` en gardant les noms (ou adapter les `src` du composant).
 
 ---
 
@@ -521,6 +521,7 @@ Sur mobile (`< 901px`), la galerie "En Vedette" n'utilise pas `KineticMarqueeGal
 
 - **Mobile uniquement** (`gsap.matchMedia('(max-width: 768px)')`) : la section se **pin** (`ScrollTrigger`, `pin: true`) et les garanties défilent **horizontalement** pendant que l'utilisateur scrolle verticalement (`scrub: 1`)
 - **Desktop** : pas de pin — simple reveal de chaque `.garantie-row` (`autoAlpha` + `y: 40 → 0`, `power3.out`) au passage
+- **Fin de course** : distance = largeur de la piste − largeur *visible du wrapper* (et non `window.innerWidth`, qui ignorait la marge de 24 px de la section), et la dernière carte n'a pas de `margin-right`. La carte 04 finit entière, avec la même marge à droite qu'à gauche au départ.
 
 ---
 
@@ -633,9 +634,60 @@ Développé par **AKATech Studio.**
 ## Tarification
 
 - **Prix du kilo fixe : 6 000 FCFA.** Source de vérité serveur : `api/src/lib/pricing.js` ; miroir d'affichage : `web/lib/pricing.ts`.
-- **Admin :** saisir un poids (kg) sur une fiche → le prix est calculé par l'API (poids × tarif/kg), le prix envoyé par le navigateur est ignoré. Sans poids, le prix reste manuel.
+- **Règle commerciale (décembre 2026) :** un lapin vaut **15 000 FCFA** (`PRICE_REFERENCE`) ; on peut le réduire jusqu'à **10 000 FCFA** (`PRICE_FLOOR`), **jamais en dessous**. Constantes dans `web/lib/pricing.ts` et `api/src/lib/pricing.js` (un test vérifie qu'elles sont identiques).
+- **Admin :** le **prix de chaque lapin est saisi à la main** (FCFA, par lapin ; pré-rempli à 15 000 pour une nouvelle fiche) — il n'est **plus déduit du poids**. Le poids est facultatif, purement informatif. L'API refuse (400) un prix manquant ou **inférieur à 10 000**, et arrondit à l'entier. Pas de plafond. Les fiches déjà en base gardent leur ancien prix tant qu'on ne les modifie pas.
+- **Offres de la landing** (`PROMO_OFFERS`, déduites des deux constantes) : lapin jeune **15 000 → 10 000** ; prix resto (5 lapins) **75 000 → 50 000** (10 000 par lapin au plus bas). Ticker, FAQ, CGV et JSON-LD suivent automatiquement.
+- **Affiche « grille tarifaire »** (refaite le 20 déc. 2026 avec les prix ci-dessus) : `web/public/IMAGES/affiche-grille-tarifaire-pc.webp` (1672×941) et `-mobile.webp` (941×1672), affichées par `PosterSection` (accueil) et en version portrait sur `/tarifs`. ⚠️ **Ce sont des images** : si `PRICE_REFERENCE`, `PRICE_FLOOR` ou les offres changent, les refaire (mêmes noms) **et** monter `POSTER_VERSION` dans `web/lib/pricing.ts` (sinon les navigateurs gardent l'ancienne en cache). Le texte alternatif (`PRICE_POSTER_ALT`) suit lui automatiquement les prix.
+- ⚠️ Le **tarif au kilo** ci-dessous est **obsolète** : plus aucune page publique ne l'affiche (simulateur et grille masqués). Ne pas réactiver tel quel.
 - **Formats** (prix selon le poids, remise sur le total) : À l'unité (remise 0 FCFA), Duo (−1 000 FCFA), Lot restaurateur (−3 500 FCFA).
 - **Changer le tarif sans toucher au code :** `PRICE_PER_KG` (Render) et `NEXT_PUBLIC_PRICE_PER_KG` (Vercel), avec la même valeur.
-- **Recalculer les fiches existantes :** `cd api && npm run prices:sync` (simulation), puis `npm run prices:sync -- --apply`.
+- **`npm run prices:sync` est désactivé** (il écraserait les prix saisis à la main) : il affiche un message et ne modifie rien.
 - **Tests :** `cd api && npm test`.
 - **Balance 3D :** `web/lib/scale3d.ts` (three.js, version figée 0.170.0). Chargée à la demande quand le simulateur approche de l'écran ; sans WebGL (ou si le chargement échoue), le cadran SVG reste affiché. Le lapin est tiré au hasard dans `RABBIT_PROJECTILE_FILES` (`web/lib/rabbitProjectiles.ts`) et sa taille suit la racine cubique du poids.
+
+---
+
+## Analytics maison (onglet « Analytics » du back-office)
+
+Port de l'analytique du site de Meera. **Uniquement pour les visiteurs qui ont cliqué « Accepter »** dans le bandeau cookies.
+
+**Ce qui est enregistré :** zone approximative (pays, région, ville — **jamais l'IP**), type d'appareil, navigateur, provenance (Google, Instagram, WhatsApp, lien direct, lien `?utm_source=`…), pages vues, boutons touchés, temps actif, et le parcours *fiche lapin vue → réservation ouverte → réservation envoyée*. **Jamais** : nom, téléphone, contenu de formulaire, lien avec une réservation. Détail purgé après 90 jours (purge automatique, une fois par jour).
+
+**Chemin d'une mesure :** navigateur → `POST /api/track` (route Next sur Vercel : vérifie l'origine et le cookie de consentement, lit la géolocalisation approximative dans les en-têtes Vercel, classe l'appareil/la provenance) → `POST /api/analytics/collect` (API Render, protégée par un secret partagé + limitation de débit) → tables `VisitorSession` / `VisitorEvent`.
+
+**Mise en route (une seule fois) :**
+
+1. Générer un secret : `openssl rand -hex 32`.
+2. Le mettre dans **`TRACK_SHARED_SECRET`** sur **Render ET sur Vercel** (même valeur ; sans lui la collecte est refusée en production).
+3. Les deux tables sont **créées automatiquement** à chaque déploiement de l'API — voir *Migration automatique des tables (Neon)* ci-dessous. Tant qu'elles n'existent pas, l'onglet Analytics affiche un message explicite.
+4. Facultatif : `NEXT_PUBLIC_ANALYTICS_ENABLED=0` (Vercel) coupe toute la collecte.
+5. L'alerte email « 🐇 Nouvelle visite » utilise la config email existante (`ADMIN_EMAIL`, Resend) ; plafond de 40 alertes par jour.
+
+**Boutons suivis :** attribut `data-track="…"` (ou prop `track` d'`ArrowButton`) avec une valeur de la liste fermée `web/lib/analytics/events.ts` (miroir `api/src/lib/analytics.js`, vérifié par `npm test`). Pour suivre un nouveau bouton : ajouter l'identifiant **dans les deux listes** + son libellé dans `TARGET_LABELS`.
+
+**Consentement :** choix gardé en localStorage **et** dans le cookie `lapinou_consent` (lu côté serveur). La page `/confidentialite` permet de retirer son consentement ; le retrait (ou le refus) efface les données déjà enregistrées pour ce navigateur.
+
+---
+
+## Migration automatique des tables (Neon, deux URL)
+
+Les tables sont créées / mises à jour à chaque déploiement de l'API (`prisma db push`), **sans rien recopier dans le dashboard Render** : tout est piloté par des variables d'environnement.
+
+| Variable (Render) | Rôle |
+|---|---|
+| `DATABASE_URL` | URL Neon **avec pooler** (hôte `…-pooler…`) — utilisée par l'API au quotidien. |
+| `DIRECT_URL` | **Même base**, URL **sans pooler** (même hôte sans `-pooler`) — utilisée **seulement** par la migration. `db push` passe mal par PgBouncer. |
+| `RUN_DB_PUSH` | `0` par sécurité après détection de suppressions de tables non vides ; ne remettre à `1` qu'après vérification du schéma et de la base visée. |
+| `NODE_ENV` | `production` (déjà dans `render.yaml`). |
+
+**Comment ça marche :** la Build Command reste le simple `npm install`. Son `postinstall` (`api/scripts/generate-prisma-client.js`) génère le client Prisma puis appelle `api/scripts/db-migrate.js`, qui lance `prisma db push --schema=prisma/schema.production.prisma --skip-generate` avec `DATABASE_URL` remplacée **par `DIRECT_URL` pour ce seul processus** (le schéma et l'API ne changent pas). Ça marche donc que le service soit relié en Blueprint ou non ; si les variables ne sont pas synchronisées depuis `render.yaml`, les ajouter à la main dans *Environment*.
+
+**Garde-fous :**
+- Pooler sans `DIRECT_URL` (ou `DIRECT_URL` qui pointe vers le pooler) → le déploiement échoue avec un message clair, plutôt que de migrer via PgBouncer. Si `DATABASE_URL` est déjà l'URL directe, elle sert de repli.
+- Pas de `--accept-data-loss` ni `--force-reset` : un changement destructif (colonne supprimée…) fait échouer le build, **Render garde l'ancienne version en ligne**, rien n'est perdu.
+- Si Prisma propose de supprimer des tables existantes, laisser `RUN_DB_PUSH=0` et vérifier que `DATABASE_URL`/`DIRECT_URL` ciblent la bonne base et que le schéma Prisma correspond avant toute migration.
+- Aucun identifiant dans les journaux (seulement l'hôte). Inactif en local (`NODE_ENV` ≠ `production`).
+- Pourquoi pas dans `web/vercel.json` : Vercel ne sert que le site, n'a pas les URL de la base, et un build de prévisualisation toucherait sinon la base de production.
+
+**À la main (secours) :** `cd api && DATABASE_URL=… DIRECT_URL=… npm run db:push:prod`.
+

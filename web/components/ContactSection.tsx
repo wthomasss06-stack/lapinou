@@ -88,6 +88,7 @@ export default function ContactSection() {
             {whatsappUrl && (
               <motion.a
                 href={whatsappUrl}
+                data-track="contact_whatsapp"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-neon w-full py-4 rounded-2xl text-center flex items-center justify-center gap-2 text-sm"

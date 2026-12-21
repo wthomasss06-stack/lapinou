@@ -1,4 +1,7 @@
-// Affiche « Grille tarifaire » — juste après Témoignages, avant la FAQ.
+import { PRICE_POSTER_ALT, POSTER_VERSION } from '@/lib/pricing'
+
+// Affiche « Grille tarifaire » (refaite le 20 déc. 2026 : lapin jeune 10 000 au lieu de 15 000, prix resto
+// 50 000 au lieu de 75 000) — juste après Témoignages, avant la FAQ. Voir POSTER_VERSION dans lib/pricing.ts.
 // Deux visuels selon l'écran (direction artistique via <picture>) :
 //   • PC / grand écran (> 900 px) : affiche paysage 16:9  (1672 × 941)
 //   • Mobile / tablette (≤ 900 px) : affiche portrait 9:16 (941 × 1672)
@@ -14,15 +17,15 @@ export default function PosterSection() {
           {/* Affiche portrait pour mobile / tablette */}
           <source
             media="(max-width: 900px)"
-            srcSet="/IMAGES/affiche-grille-tarifaire-mobile.webp"
+            srcSet={`/IMAGES/affiche-grille-tarifaire-mobile.webp?v=${POSTER_VERSION}`}
             type="image/webp"
           />
 
           {/* Affiche paysage pour PC */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/IMAGES/affiche-grille-tarifaire-pc.webp"
-            alt="Grille tarifaire Chez Florence, Azaguié Gare : lapin jeune à 10 000 FCFA au lieu de 15 000 FCFA ; prix resto, 5 lapins de plus de 2 kg, à 45 000 FCFA au lieu de 65 000 FCFA. Retrait à Azaguié Gare ou livraison selon la zone, réservation par WhatsApp."
+            src={`/IMAGES/affiche-grille-tarifaire-pc.webp?v=${POSTER_VERSION}`}
+            alt={PRICE_POSTER_ALT}
             width={1672}
             height={941}
             loading="lazy"

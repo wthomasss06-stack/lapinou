@@ -73,7 +73,7 @@ export default function RabbitCard({ rabbit, index = 0, layout = 'grid' }) {
         viewport={{ once: true, margin: '-30px' }}
         transition={{ duration: 0.5, delay: index * 0.05 }}
       >
-        <Link href={`/rabbits/${rabbit.slug}`} className={unavailable ? 'pointer-events-none' : ''} aria-disabled={unavailable}>
+        <Link href={`/rabbits/${rabbit.slug}`} className={unavailable ? 'pointer-events-none' : ''} aria-disabled={unavailable} data-track="rabbit_card">
           <div className="card-glow bg-brand-card rounded-2xl overflow-hidden group flex items-center gap-4 p-3">
             {/* Thumbnail */}
             <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-brand-darker shrink-0">
@@ -140,6 +140,7 @@ export default function RabbitCard({ rabbit, index = 0, layout = 'grid' }) {
     >
       <Link
         href={`/rabbits/${rabbit.slug}`}
+        data-track="rabbit_card"
         className={`block h-full${unavailable ? ' pointer-events-none' : ''}`}
         aria-disabled={unavailable}
       >

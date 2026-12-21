@@ -240,7 +240,7 @@ export default function HeroSection() {
               immediate
             />
           </div>
-          <a href="/#lapins" className="hero-cta-btn cf-arrow-btn cf-arrow-btn--solid">
+          <a href="/#lapins" className="hero-cta-btn cf-arrow-btn cf-arrow-btn--solid" data-track="hero_cta">
             <HoverFadeText>Découvrir nos lapins</HoverFadeText>
             <span className="cf-arrow-btn-circle">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -281,7 +281,7 @@ export default function HeroSection() {
           className="hero-sub"
           immediate
         />
-        <a href="#contact" className="hero-cta-btn cf-arrow-btn cf-arrow-btn--solid hover-target">
+        <a href="#contact" className="hero-cta-btn cf-arrow-btn cf-arrow-btn--solid hover-target" data-track="hero_cta">
           <HoverFadeText>Commander</HoverFadeText>
           <span className="cf-arrow-btn-circle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

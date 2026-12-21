@@ -1,0 +1,87 @@
+# Manifeste — rabbit-shop-maj-4.zip
+# Baseline : rabbit-shop1.zip (archive fournie), comparaison octet à octet
+# Statut : PREPARE. Validé : api `npm test` 36/36, node --check, tsc --noEmit (web) OK, 4 schémas Prisma valides,
+#          rendu Chromium réel (titres mobiles 320→430 px, scroll horizontal, section 7, panneau Analytics, formulaire lapin).
+#          Build Next complet NON exécuté (Google Fonts inaccessible dans le sandbox) ; NON déployé.
+# ⚠️ AVANT/APRÈS déploiement : voir [actions_obligatoires].
+
+[actions_obligatoires]
+1. Générer un secret (openssl rand -hex 32) et le mettre dans TRACK_SHARED_SECRET sur Render ET sur Vercel (même valeur).
+2. cd api && npm run db:push:prod   (crée les tables VisitorSession et VisitorEvent dans Neon — une seule fois).
+
+[included — corrections demandées]
+# 1. Titres de pages non responsive (mobile)
+web/components/CharSplitHeading.tsx
+web/components/LegalPage.css
+web/app/aide/aide.css
+# 2. Prix saisi à la main (plus déduit du poids)
+api/src/lib/pricing.js
+api/src/services/rabbits.service.js
+api/scripts/recompute-prices.js
+api/test/pricing.test.js
+web/components/admin/RabbitForm.jsx
+# 3. Analytics du back-office (même système que Meera)
+api/prisma/schema.prisma
+api/prisma/schema.production.prisma
+prisma/schema.prisma
+prisma/schema.production.prisma
+api/src/lib/analytics.js
+api/src/services/analytics.service.js
+api/src/middlewares/trackAuth.middleware.js
+api/src/routes/analytics.routes.js
+api/src/services/email.service.js
+api/src/config/env.js
+api/test/analytics.test.js
+render.yaml
+web/lib/analytics/events.ts
+web/lib/analytics/classify.ts
+web/lib/analytics/validate.ts
+web/lib/analytics/consent.ts
+web/lib/analytics/client.ts
+web/lib/analytics/server.ts
+web/lib/analytics/format.ts
+web/app/api/track/route.ts
+web/app/api/track/arrival/route.ts
+web/app/api/track/forget/route.ts
+web/components/AnalyticsTracker.tsx
+web/components/useConsent.ts
+web/components/ConsentChoice.tsx
+web/components/CookieBanner.jsx
+web/components/admin/AnalyticsPanel.jsx
+web/app/admin/page.jsx
+web/lib/api.js
+web/app/layout.tsx
+web/app/confidentialite/page.tsx
+# data-track ajoutés sur les boutons suivis
+web/components/ArrowButton.tsx
+web/components/StickyMobileCta.tsx
+web/components/Navbar.tsx
+web/components/HeroSection.tsx
+web/components/HeroTiltCards.tsx
+web/components/RabbitCard.jsx
+web/components/Footer.tsx
+web/components/ContactSection.tsx
+web/components/ReserveButton.tsx
+# 4. Section 7 = vrai CTA avec le lapin en fond
+web/components/CtaSection.tsx
+web/app/home-cinematic.css
+web/public/IMAGES/cta-lapin.webp
+web/public/IMAGES/cta-lapin-mobile.webp
+# 5. Scroll horizontal mobile (carte 04 coupée)
+web/components/GarantiesSection.tsx
+web/app/home-cinematic.css
+# Documentation
+README.md
+
+[converted_webp]
+web/public/IMAGES/cta-lapin.webp         <- 488096.jpg (2558x1440 après redressement EXIF manquant, 1920 px de large, q76, ~277 Ko)
+web/public/IMAGES/cta-lapin-mobile.webp  <- 488096.jpg (recadrage portrait 4:5 centré sur la tête, 864x1080, q74, ~135 Ko)
+(JPG d'origine conservé chez l'utilisateur, non inclus)
+
+[deleted_not_packaged]
+web/lib/api.js : export `pricingApi` retiré (plus utilisé ; la route GET /api/pricing reste côté API)
+
+[excluded_for_safety]
+.env, .env.local, .env.production, api/.env  (secrets, jamais empaquetés)
+node_modules/, .next/, api/prisma/dev.db  (dépendances, build, base locale)
+api/package-lock.json, web/tsconfig.tsbuildinfo  (régénérés par npm install / tsc, hors livraison)

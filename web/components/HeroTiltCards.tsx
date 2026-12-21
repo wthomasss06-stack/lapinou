@@ -20,6 +20,7 @@ export default function HeroTiltCards({ cards }: { cards: Card[] }) {
           rel="noopener noreferrer"
           className="card hover-target"
           data-tilt
+          data-track="hero_cta"
         >
           <div className="card-tag">{c.tag}</div>
           <div className="card-price">{c.price}</div>

@@ -14,13 +14,17 @@ import { PRICE_PER_KG, PRICE_FORMATS, PROMO_OFFERS, SIM_MIN_KG, SIM_MAX_KG, form
 //
 //  Affichage actuel : deux cartes à prix barré (PROMO_OFFERS dans lib/pricing.ts)
 //    • Lapin jeune : 15 000 barré → 10 000 FCFA
-//    • Prix resto  : 5 lapins de plus de 2 kg, 65 000 barré → 45 000 FCFA
+//    • Prix resto  : 5 lapins de plus de 2 kg, 75 000 barré → 50 000 FCFA
+//    (déduits de PRICE_REFERENCE 15 000 et PRICE_FLOOR 10 000 : jamais sous 10 000 par lapin)
 //  Mêmes cartes que l'ancienne grille : tilt 3D, bouton Commander (→ #contact),
 //  et au survol (souris) / toucher (doigt) des lapins-projectiles partent du
 //  point de contact : 1 pour le lapin jeune, 5 pour le lot resto
 //  (voir lib/rabbitProjectiles.ts).
 //
-//  Masqués, mais conservés pour pouvoir les remettre en passant le drapeau à true :
+//  OBSOLÈTES — masqués, et à NE PAS réactiver tel quel : ils reposent sur l'ancien tarif
+//  au kilo (6 000 FCFA/kg), abandonné en décembre 2026 (prix saisi à la main, 15 000 de
+//  référence, plancher 10 000). Le code est conservé uniquement comme base si une balance
+//  revient un jour :
 //    • SHOW_SIMULATOR : la balance 3D (PriceSimulator) qui calcule le prix d'un
 //      poids de 1 à 3 kg.
 //    • SHOW_FORMATS   : l'ancienne grille des formats (À l'unité / Duo / Lot

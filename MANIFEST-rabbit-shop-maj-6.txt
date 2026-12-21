@@ -1,0 +1,45 @@
+# Manifeste — rabbit-shop-maj-6.zip   (CUMULATIF : contient tout maj-4 + maj-5 + les changements ci-dessous)
+# Baseline : rabbit-shop1.zip. À fusionner par-dessus (fichiers complets, chemins identiques) ; remplace maj-4 et maj-5.
+# Statut : PREPARE. api `npm test` 53/53, node --check, tsc --noEmit (web) OK, render.yaml YAML valide, 4 schémas Prisma valides,
+#          formulaire admin vérifié dans Chromium. NON déployé. `prisma db push` NON exécuté (moteur Prisma inaccessible depuis le sandbox).
+
+[actions_obligatoires — AVANT de redéployer l'API sur Render]
+1. DATABASE_URL = URL Neon AVEC pooler (hôte « …-pooler… »)       — l'API.
+2. DIRECT_URL   = même base, URL SANS pooler (hôte sans « -pooler ») — la migration.   ← à AJOUTER (sinon le déploiement échoue exprès)
+3. RUN_DB_PUSH=1 (déjà dans render.yaml ; si le service n'est pas relié en Blueprint : l'ajouter à la main dans Environment).
+4. TRACK_SHARED_SECRET : même valeur sur Render ET sur Vercel (openssl rand -hex 32).
+
+[nouveau dans maj-6]
+# Prix : 15 000 de référence, plancher 10 000
+web/lib/pricing.ts                       (PRICE_REFERENCE / PRICE_FLOOR ; PROMO_OFFERS déduites : jeune 15 000→10 000, resto 5 lapins 75 000→50 000)
+api/src/lib/pricing.js                   (mêmes constantes, miroir)
+api/src/services/rabbits.service.js      (plancher 10 000 appliqué côté serveur, 400 si en dessous ; CRLF conservé)
+api/prisma/seed.js                       (prix explicites 15 000 / 15 000 / 12 000)
+api/test/pricing.test.js                 (+ tests plancher, parité web/api)
+web/components/admin/RabbitForm.jsx      (prix pré-rempli à 15 000, min 10 000, message d'aide)
+web/components/PosterSection.tsx         (affiche MASQUÉE : POSTER_UP_TO_DATE=false ; alt déduit de PROMO_OFFERS)
+web/components/TarifsSection.tsx         (commentaires : prix, simulateur obsolète)
+web/app/tarifs/page.tsx                  (commentaire : resto 50 000)
+web/lib/seo.js                           (commentaire : tarif au kilo obsolète)
+# Migration automatique Neon (deux URL, pilotée par variables d'environnement)
+api/scripts/db-migrate.js                (NOUVEAU : db push via DIRECT_URL, garde-fous pooler/SQLite, aucun identifiant dans les logs)
+api/scripts/generate-prisma-client.js    (postinstall : génère le client puis migrate si NODE_ENV=production ET RUN_DB_PUSH=1)
+api/package.json                         (db:push:prod → node scripts/db-migrate.js)
+api/test/db-migrate.test.js              (NOUVEAU : 12 tests)
+render.yaml                              (buildCommand: npm install ; DIRECT_URL ; RUN_DB_PUSH=1 ; TRACK_SHARED_SECRET)
+README.md                                (règle de prix, migration Neon, analytics)
+
+[repris de maj-4 / maj-5 — toujours inclus]
+# Titres mobiles : web/components/CharSplitHeading.tsx, web/components/LegalPage.css, web/app/aide/aide.css
+# Prix saisi à la main : api/scripts/recompute-prices.js (désactivé)
+# Analytics : api/prisma/schema*.prisma + prisma/schema*.prisma, api/src/lib/analytics.js, api/src/services/analytics.service.js,
+#   api/src/middlewares/trackAuth.middleware.js, api/src/routes/analytics.routes.js, api/src/services/email.service.js,
+#   api/src/config/env.js, api/test/analytics.test.js, web/lib/analytics/*, web/app/api/track/**, web/components/AnalyticsTracker.tsx,
+#   web/components/useConsent.ts, web/components/ConsentChoice.tsx, web/components/CookieBanner.jsx, web/components/admin/AnalyticsPanel.jsx,
+#   web/app/admin/page.jsx, web/lib/api.js, web/app/layout.tsx, web/app/confidentialite/page.tsx, + data-track sur
+#   ArrowButton, StickyMobileCta, Navbar, HeroSection, HeroTiltCards, RabbitCard, Footer, ContactSection, ReserveButton
+# Section 7 (CTA) : web/components/CtaSection.tsx, web/app/home-cinematic.css, web/public/IMAGES/cta-lapin.webp, cta-lapin-mobile.webp
+# Scroll horizontal mobile : web/components/GarantiesSection.tsx, web/app/home-cinematic.css
+
+[excluded_for_safety]
+.env, .env.local, .env.production, api/.env, node_modules/, .next/, api/package-lock.json, web/tsconfig.tsbuildinfo

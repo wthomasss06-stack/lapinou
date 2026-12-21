@@ -1,0 +1,20 @@
+# Manifeste — rabbit-shop-maj-5.zip
+# Baseline : rabbit-shop1.zip + rabbit-shop-maj-4.zip appliqué (ce zip vient PAR-DESSUS maj-4 : à fusionner après lui)
+# Statut : PREPARE. api `npm test` 36/36, node --check, 4 schémas Prisma valides, render.yaml YAML valide. NON déployé.
+#          `npm run db:push:prod` NON exécuté depuis le sandbox (moteur Prisma inaccessible, URL Neon de prod absente) :
+#          il s'exécutera au prochain déploiement de l'API sur Render.
+
+[included]
+render.yaml                                  (buildCommand : ... && prisma db push --schema=prisma/schema.production.prisma --skip-generate)
+api/prisma/schema.prisma                     (commentaire seulement)
+api/prisma/schema.production.prisma          (commentaire seulement)
+prisma/schema.prisma                         (commentaire seulement)
+prisma/schema.production.prisma              (commentaire seulement)
+api/src/services/analytics.service.js        (message d'erreur « tables absentes » : parle du redéploiement)
+README.md                                    (mise en route analytics : tables créées au build)
+
+[non_modifie_volontairement]
+web/vercel.json  (le front Vercel n'a ni Prisma ni DATABASE_URL de prod ; un build de prévisualisation toucherait la base de prod)
+
+[excluded_for_safety]
+.env, .env.local, .env.production, api/.env, node_modules/, .next/, api/package-lock.json, web/tsconfig.tsbuildinfo

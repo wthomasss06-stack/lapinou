@@ -5,6 +5,7 @@ import TarifsSection from '@/components/TarifsSection'
 import Footer from '@/components/Footer'
 import CustomCursor from '@/components/CustomCursor'
 import { SITE_URL, jsonLdScript, getBreadcrumbJsonLd } from '@/lib/seo'
+import { PRICE_POSTER_ALT } from '@/lib/pricing'
 
 export const metadata: Metadata = {
   title: 'Tarifs des lapins de race — CHEZ FLORENCE à Azaguié',
@@ -18,11 +19,10 @@ export const metadata: Metadata = {
   },
 }
 
-// L'affiche /affiche-grille-tarifaire-chez-florence.png contient encore
-// l'ancienne grille (15 000 / 25 000 / 80 000 FCFA). Elle est masquée tant
-// qu'elle n'a pas été refaite avec les offres actuelles (lapin jeune 10 000 FCFA,
-// prix resto 45 000 FCFA) — repasser à true une fois la nouvelle affiche en place.
-const SHOW_PRICE_POSTER = false
+// Affiche « À partager » : la version portrait de l'affiche de la landing (refaite avec les
+// offres actuelles : lapin jeune 10 000 FCFA, prix resto 50 000 FCFA). Elle remplace l'ancien
+// PNG qui montrait l'ancienne grille (15 000 / 25 000 / 80 000 FCFA).
+const SHOW_PRICE_POSTER = true
 
 export default function TarifsPage() {
   const breadcrumb = getBreadcrumbJsonLd([
@@ -46,10 +46,10 @@ export default function TarifsPage() {
           <p className="text-caramel font-mono text-xs tracking-widest uppercase mb-3">À partager</p>
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white mb-6">La grille tarifaire CHEZ FLORENCE</h2>
           <Image
-            src="/affiche-grille-tarifaire-chez-florence.png"
-            alt="Grille tarifaire CHEZ FLORENCE : lapin jeune et prix resto à Azaguié"
-            width={1664}
-            height={2080}
+            src="/IMAGES/affiche-grille-tarifaire-mobile.webp"
+            alt={PRICE_POSTER_ALT}
+            width={941}
+            height={1672}
             sizes="(max-width: 768px) 100vw, 48rem"
             className="w-full h-auto rounded-2xl border border-[rgba(243,233,218,0.18)] shadow-2xl"
           />

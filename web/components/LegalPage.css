@@ -119,4 +119,44 @@
   .page-hero { padding: 110px 20px 30px; }
   .legal-content { padding: 30px 20px 60px; }
   .toc { padding: 20px; }
+
+  /* Titre pixel responsive : Silkscreen est très large (~0,88em par lettre,
+     mot le plus long compris) et chaque mot est insécable. La taille est donc
+     déduite de la largeur disponible ÷ longueur du plus long mot (--longest,
+     posée par CharSplitHeading), au lieu d'un plancher fixe de 2,9rem qui
+     faisait déborder « CONFIDENTIALITÉ » de l'écran. */
+  .page-hero { container-type: inline-size; }
+  .page-title {
+    font-size: clamp(1.1rem, calc((100vw - 40px) / (var(--longest, 12) * 0.88)), 2.9rem);
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+  @supports (width: 1cqw) {
+    .page-title { font-size: clamp(1.1rem, calc(100cqw / (var(--longest, 12) * 0.88)), 2.9rem); }
+  }
 }
+
+/* Bloc « Gérer mon choix » (statistiques de visite) — page confidentialité */
+.consent-choice {
+  margin: 40px 0;
+  padding: 24px 28px;
+  border: 1px solid rgba(243, 233, 218, 0.18);
+  border-left: 3px solid var(--rust);
+  border-radius: 14px;
+  background: rgba(243, 233, 218, 0.04);
+}
+.consent-choice h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--paper); }
+.consent-choice p { margin: 0 0 16px; color: rgba(243, 233, 218, 0.75); line-height: 1.6; }
+.consent-choice button {
+  padding: 12px 20px;
+  border: 1px solid var(--rust);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.consent-choice button:hover,
+.consent-choice button:focus-visible { background: var(--rust); color: var(--ink); outline: none; }

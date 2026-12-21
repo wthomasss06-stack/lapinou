@@ -14,6 +14,7 @@ export default function StickyMobileCta() {
       solid
       block
       className="sticky-cta-mobile"
+      track="sticky_cta"
     >
       Commander sur WhatsApp
     </ArrowButton>

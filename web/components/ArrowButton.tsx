@@ -23,10 +23,12 @@ type Props = {
   external?: boolean
   className?: string
   onClick?: () => void
+  /** Identifiant de la liste fermée de l'analytique (lib/analytics/events.ts) → attribut data-track. */
+  track?: string
 }
 
 const ArrowButton = forwardRef<HTMLAnchorElement, Props>(function ArrowButton(
-  { href, children, solid, block, external, className = '', onClick },
+  { href, children, solid, block, external, className = '', onClick, track },
   ref
 ) {
   const cls = [
@@ -46,6 +48,7 @@ const ArrowButton = forwardRef<HTMLAnchorElement, Props>(function ArrowButton(
         rel={external ? 'noopener noreferrer' : undefined}
         className={cls}
         onClick={onClick}
+        data-track={track}
       >
         <HoverFadeText>{children}</HoverFadeText>
         <Arrow />
@@ -54,7 +57,7 @@ const ArrowButton = forwardRef<HTMLAnchorElement, Props>(function ArrowButton(
   }
 
   return (
-    <Link ref={ref as React.Ref<HTMLAnchorElement>} href={href} className={cls} onClick={onClick}>
+    <Link ref={ref as React.Ref<HTMLAnchorElement>} href={href} className={cls} onClick={onClick} data-track={track}>
       <HoverFadeText>{children}</HoverFadeText>
       <Arrow />
     </Link>

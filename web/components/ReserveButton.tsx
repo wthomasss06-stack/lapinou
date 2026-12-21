@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { rabbitsApi } from '@/lib/api'
+import { trackStep } from '@/lib/analytics/client'
 import { formatPrice } from '@/lib/status'
 import { MessageCircle, Check, AlertCircle, Minus, Plus } from 'lucide-react'
 import HoverFadeText from './HoverFadeText'
@@ -62,6 +63,7 @@ export default function ReserveButton({ slug, rabbitName, rabbitPrice, breed, st
     if (fieldsWrapRef.current) panelAnim.current.targetH = fieldsWrapRef.current.scrollHeight
     panelAnim.current.targetOpacity = 1
     setIsExpanded(true)
+    trackStep('reserve_started')
   }
 
   const maxQty = Math.max(1, Math.min(stock ?? 1, 50))
@@ -138,6 +140,7 @@ export default function ReserveButton({ slug, rabbitName, rabbitPrice, breed, st
       }
 
       setState('success')
+      trackStep('reservation_submitted')
       playSuccessSound()
     } catch (err: any) {
       setErrorMsg(err.message || 'Une erreur est survenue.')
@@ -232,6 +235,7 @@ export default function ReserveButton({ slug, rabbitName, rabbitPrice, breed, st
 
       <button
         onClick={() => (isExpanded ? handleReserve() : expandPanel())}
+        data-track={isExpanded ? 'reserve_submit' : 'reserve_open'}
         disabled={state === 'loading' || (isExpanded && !isFormValid)}
         className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl
                    bg-[var(--green)] hover:brightness-110 active:scale-95

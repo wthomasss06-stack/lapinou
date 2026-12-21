@@ -3,12 +3,17 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import HoverFadeText from './HoverFadeText'
+import { readConsent, writeConsent } from '@/lib/analytics/consent'
+import { clearVisitorCookie, peekVisitorKey } from '@/lib/analytics/client'
+import { TRACK_FORGET_API_PATH } from '@/lib/analytics/events'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api'
-const CONSENT_KEY = 'lapinou_cookie_consent'
 
-// Bandeau de consentement minimal — n'enregistre qu'un choix accepter/refuser
-// pour les statistiques de visite anonymisées (cf VisitStats côté backend).
+// Bandeau de consentement — enregistre le choix accepter/refuser pour les
+// statistiques de visite anonymisées. Le choix est gardé en localStorage ET dans
+// un cookie (lib/analytics/consent.ts) : la route /api/track relit le cookie côté
+// serveur et ne collecte rien sans « accepté ». Le compteur global accepté/refusé
+// (VisitStats côté API) est conservé tel quel.
 // Ne déclenche AUCUNE permission navigateur (géolocalisation, son, etc.) :
 // ces actions doivent rester déclenchées par un geste explicite de
 // l'utilisateur au moment où elles sont réellement utiles (ex: bouton
@@ -17,13 +22,25 @@ export default function CookieBanner() {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    const consent = localStorage.getItem(CONSENT_KEY)
-    if (!consent) setShow(true)
+    if (readConsent() === null) setShow(true)
   }, [])
 
   const saveConsent = async (accepted) => {
     try {
-      localStorage.setItem(CONSENT_KEY, JSON.stringify({ accepted, timestamp: Date.now() }))
+      // Refus : on efface ce qui aurait déjà été enregistré pour ce navigateur, puis son identifiant.
+      if (!accepted) {
+        const visitorKey = peekVisitorKey()
+        if (visitorKey) {
+          fetch(TRACK_FORGET_API_PATH, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visitorKey }),
+            keepalive: true,
+          }).catch(() => {})
+        }
+        clearVisitorCookie()
+      }
+      writeConsent(accepted)
       await fetch(`${API_URL}/analytics/consent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -54,7 +71,7 @@ export default function CookieBanner() {
               <div>
                 <h3 className="font-display font-bold text-sm text-white">Cookies</h3>
                 <p className="text-[11px] text-white/50 mt-0.5 leading-relaxed">
-                  Nous utilisons des statistiques de visite anonymisées pour améliorer le site. Aucun tracking publicitaire.
+                  Nous mesurons les visites de façon anonyme (pays, appareil, pages vues) pour améliorer le site. Aucune adresse IP conservée, aucun tracking publicitaire.
                 </p>
               </div>
             </div>

@@ -4,16 +4,32 @@ services:
     env: node
     plan: free
     rootDir: api
-    # npm install déclenche automatiquement postinstall (api/scripts/generate-prisma-client.js)
-    # qui génère le bon client Prisma selon NODE_ENV. On regénère une 2e fois ici en filet
-    # de sécurité explicite, au cas où le cache de build de Render saute l'étape postinstall.
-    buildCommand: npm install && npx prisma generate --schema=prisma/schema.production.prisma
+    # `npm install` suffit : son postinstall (api/scripts/generate-prisma-client.js) génère le
+    # bon client Prisma selon NODE_ENV, PUIS crée/met à jour les tables de la base Neon
+    # (api/scripts/db-migrate.js = `prisma db push`) quand RUN_DB_PUSH=1. Tout est piloté par les
+    # variables d'environnement ci-dessous : aucune commande de build à recopier dans le dashboard
+    # Render, que le service soit relié en Blueprint ou non.
+    # La migration tourne côté Render (et pas dans web/vercel.json) parce que les URL de la base
+    # n'existent que sur Render, et qu'un build Vercel de prévisualisation toucherait sinon la
+    # base de production.
+    # Sécurité : pas de --accept-data-loss ni --force-reset. Un changement destructif fait ÉCHOUER
+    # le build → Render garde l'ancienne version en ligne, rien n'est perdu.
+    buildCommand: npm install
     startCommand: node src/server.js
     envVars:
       - key: NODE_ENV
         value: production
+      # Neon, deux URL de la MÊME base :
+      #  • DATABASE_URL = connexion AVEC pooler (hôte « …-pooler… ») : utilisée par l'API ;
+      #  • DIRECT_URL   = connexion SANS pooler : utilisée seulement par la migration.
       - key: DATABASE_URL
         sync: false
+      - key: DIRECT_URL
+        sync: false
+      # Réactivation uniquement après vérification de la base : db push proposait de supprimer
+      # des tables de production non vides et a été refusé sans rien modifier.
+      - key: RUN_DB_PUSH
+        value: "0"
       - key: RESEND_API_KEY
         sync: false
       - key: FROM_EMAIL
@@ -31,4 +47,8 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: FRONTEND_URL
+        sync: false
+      # Secret partagé avec la route Next /api/track (Vercel) : même valeur des deux côtés.
+      # Sans lui, la collecte de l'analytique est refusée en production.
+      - key: TRACK_SHARED_SECRET
         sync: false

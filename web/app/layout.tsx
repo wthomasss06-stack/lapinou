@@ -4,6 +4,7 @@ import './globals.css'
 import './hover-effects.css'
 import { Toaster } from 'react-hot-toast'
 import CookieBanner from '@/components/CookieBanner'
+import AnalyticsTracker from '@/components/AnalyticsTracker'
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister'
 import SiteChrome from '@/components/SiteChrome'
 import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, jsonLdScript, getOrganizationJsonLd, getWebsiteJsonLd, getSiteNavigationJsonLd } from '@/lib/seo'
@@ -134,6 +135,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <SiteChrome />
         <CookieBanner />
+        <AnalyticsTracker />
         <ServiceWorkerRegister />
         <Analytics />
       </body>

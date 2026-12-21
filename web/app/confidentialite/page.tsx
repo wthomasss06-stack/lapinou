@@ -3,6 +3,7 @@ import Footer from '@/components/Footer'
 import RainbowText from '@/components/RainbowText'
 import { LegalSectionBlock, type LegalSection } from '@/components/LegalBlocks'
 import CharSplitHeading from '@/components/CharSplitHeading'
+import ConsentChoice from '@/components/ConsentChoice'
 import { CHEZ_FLORENCE_IMAGE_POOL } from '@/lib/chezFlorenceLetters'
 import '@/components/LegalPage.css'
 import { SITE_URL, jsonLdScript, getBreadcrumbJsonLd } from '@/lib/seo'
@@ -66,6 +67,7 @@ const SECTIONS: LegalSection[] = [
           ['Conversations WhatsApp', '1 an (puis archivage anonymisé)'],
           ['Factures', '10 ans (obligation légale)'],
           ['Données marketing', 'Jusqu\u2019à désinscription'],
+          ['Statistiques de visite (si acceptées)', '90 jours, puis suppression automatique'],
         ],
       },
     }],
@@ -109,9 +111,20 @@ const SECTIONS: LegalSection[] = [
     items: [
       'Aucun cookie tiers (pas de Google Analytics, pas de Facebook Pixel)',
       'Cookies techniques — mémorisation du thème clair/sombre (durée : session)',
+      'Mesure d\u2019audience agrégée sans cookie (Vercel Analytics) — pages vues, sans identifier les personnes',
       'Liens WhatsApp — redirigent vers l\u2019application WhatsApp (traitement par Meta)',
     ],
-    subs: [{ title: '', body: ['Aucun profilage publicitaire n\u2019est réalisé.'] }],
+    subs: [
+      {
+        title: 'Statistiques de visite (uniquement si vous acceptez)',
+        body: [
+          'Si vous cliquez sur « Accepter » dans le bandeau, nous enregistrons de façon anonyme : votre zone approximative (pays, région, ville — jamais votre adresse IP), le type d\u2019appareil et de navigateur, la provenance de votre visite (Google, Instagram, lien direct…), les pages vues, les boutons touchés et le temps passé sur le site.',
+          'Deux cookies sont alors posés : « lapinou_consent » (votre choix, 12 mois) et « lapinou_vid » (un identifiant aléatoire sans lien avec votre identité, 90 jours). Les statistiques ne sont jamais rattachées à une réservation, à un nom ou à un numéro de téléphone, et sont supprimées après 90 jours.',
+          'Si vous refusez, rien n\u2019est mesuré. Vous pouvez changer d\u2019avis à tout moment avec le bouton ci-dessous : retirer votre consentement efface aussi ce qui a été enregistré pour votre navigateur.',
+        ],
+      },
+      { title: '', body: ['Aucun profilage publicitaire n\u2019est réalisé.'] },
+    ],
   },
   {
     title: '10. Modifications',
@@ -143,10 +156,12 @@ export default function ConfidentialitePage() {
             variant="white"
             className="page-sub"
           />
-          <p className="last-update">Dernière mise à jour : 12 juillet 2026</p>
+          <p className="last-update">Dernière mise à jour : 20 décembre 2026</p>
         </section>
         <div className="legal-content">
           {SECTIONS.map((s) => <LegalSectionBlock section={s} key={s.title} />)}
+
+          <ConsentChoice />
 
           <div className="contact-highlight">
             <h3>Une Question Sur Vos Données ?</h3>

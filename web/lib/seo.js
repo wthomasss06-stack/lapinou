@@ -45,7 +45,7 @@ export const BUSINESS = {
 
 // ─── Tarifs (dérivés de lib/pricing.ts — plus rien n'est saisi à la main) ─────
 // Offres affichées sur le site : prix fixes (PROMO_OFFERS).
-// perKg / formats : tarif au kilo utilisé côté catalogue et API (poids × tarif/kg − remise).
+// perKg / formats : ANCIEN tarif au kilo (obsolète, plus affiché) — conservé tel quel, non utilisé.
 export const PRICING = {
   offers: PROMO_OFFERS.map((o) => ({ id: o.id, label: o.label, rabbits: o.rabbits, price: o.price, oldPrice: o.oldPrice })),
   perKg: PRICE_PER_KG,

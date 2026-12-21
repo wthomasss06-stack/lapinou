@@ -2,20 +2,30 @@
 // ═══════════════════════════════════════════════════════════════════
 //  Tarification — SOURCE DE VÉRITÉ côté front (affichage)
 //
-//  Deux sources d'affichage :
-//   • PROMO_OFFERS (en bas de fichier) : les deux offres à prix barré de la
-//     landing — lapin jeune, prix resto. Le ticker, la FAQ, le JSON-LD et les
-//     CGV s'en déduisent.
-//   • PRICE_PER_KG + remises : le prix du kilo fixe (balance/simulateur,
-//     masqué sur la landing) et le prix des fiches du catalogue.
+//  Règle commerciale : un lapin vaut 15 000 FCFA (PRICE_REFERENCE) ; on peut
+//  le réduire jusqu'à 10 000 FCFA (PRICE_FLOOR), jamais en dessous.
 //
-//  Le prix réellement enregistré en base est calculé par l'API
-//  (api/src/lib/pricing.js) — ce fichier n'est que le miroir d'affichage.
-//  Pour changer le tarif sans toucher au code : même valeur dans
-//  PRICE_PER_KG (Render) et NEXT_PUBLIC_PRICE_PER_KG (Vercel).
+//  • PROMO_OFFERS (en bas de fichier) : les deux offres à prix barré de la
+//    landing, DÉDUITES de ces deux constantes — lapin jeune (15 000 → 10 000),
+//    prix resto (5 lapins : 75 000 → 50 000, soit 10 000 par lapin au plus bas).
+//    Le ticker, la FAQ, le JSON-LD et les CGV s'en déduisent.
+//  • Le prix de chaque fiche du catalogue est SAISI à la main en admin
+//    (api/src/lib/pricing.js applique le même plancher côté serveur).
+//
+//  ⚠️ Miroir API : api/src/lib/pricing.js (PRICE_REFERENCE / PRICE_FLOOR) —
+//  api/test/pricing.test.js vérifie que les valeurs restent identiques.
+//
+//  OBSOLÈTE : le tarif au kilo (PRICE_PER_KG, simulateur, grille des formats)
+//  n'est plus affiché nulle part (masqué dans TarifsSection). Ne pas le
+//  réactiver tel quel : il afficherait un prix qui n'existe plus.
 // ═══════════════════════════════════════════════════════════════════
 
-const DEFAULT_PRICE_PER_KG = 6000 // FCFA / kg
+/** Prix de référence d'un lapin, en FCFA. */
+export const PRICE_REFERENCE = 15000
+/** Plancher : réduction possible jusqu'à ce prix par lapin, jamais en dessous. */
+export const PRICE_FLOOR = 10000
+
+const DEFAULT_PRICE_PER_KG = 6000 // FCFA / kg (obsolète)
 
 const envPrice = Number(process.env.NEXT_PUBLIC_PRICE_PER_KG)
 export const PRICE_PER_KG: number = Number.isFinite(envPrice) && envPrice > 0 ? envPrice : DEFAULT_PRICE_PER_KG
@@ -102,8 +112,9 @@ export function formatDiscount(discount: number): string {
 }
 
 // ─── Offres à prix barré (section Tarifs de la landing) ───────────────────────
-// Prix fixes, indépendants du prix au kilo : affichage uniquement (le prix
-// enregistré en base pour une réservation reste calculé par l'API).
+// Déduites de PRICE_REFERENCE (prix barré) et PRICE_FLOOR (vrai prix) : jamais
+// plus bas que le plancher par lapin. Affichage uniquement.
+const RESTO_RABBITS = 5
 export type PromoOffer = {
   id: 'jeune' | 'resto'
   icon: string
@@ -124,17 +135,28 @@ export const PROMO_OFFERS: PromoOffer[] = [
     icon: '🐇',
     label: 'Lapin jeune',
     rabbits: 1,
-    oldPrice: 15000,
-    price: 10000,
+    oldPrice: PRICE_REFERENCE,
+    price: PRICE_FLOOR,
     details: ['1 lapin jeune', 'Retrait ou livraison'],
   },
   {
     id: 'resto',
     icon: '📦',
     label: 'Prix resto',
-    rabbits: 5,
-    oldPrice: 65000,
-    price: 45000,
-    details: ['5 lapins', 'Plus de 2\u00A0kg chacun', 'Retrait ou livraison'],
+    rabbits: RESTO_RABBITS,
+    oldPrice: RESTO_RABBITS * PRICE_REFERENCE,
+    price: RESTO_RABBITS * PRICE_FLOOR,
+    details: [`${RESTO_RABBITS} lapins`, 'Plus de 2\u00A0kg chacun', 'Retrait ou livraison'],
   },
 ]
+
+// ─── Affiche « Grille tarifaire » ──────────────────────────────────────────────
+// Images : public/IMAGES/affiche-grille-tarifaire-{pc,mobile}.webp (paysage 1672×941 / portrait 941×1672),
+// générées avec les prix de PROMO_OFFERS ci-dessus. ⚠️ Elles sont des IMAGES : si PRICE_REFERENCE,
+// PRICE_FLOOR ou les offres changent, il faut REFAIRE les deux fichiers (même noms) et monter
+// POSTER_VERSION pour que les navigateurs ne gardent pas l'ancienne affiche en cache.
+export const POSTER_VERSION = '2026-12-21'
+
+/** Texte alternatif de l'affiche : suit toujours les vrais prix. */
+export const PRICE_POSTER_ALT = `Grille tarifaire Chez Florence, Azaguié Gare : lapin jeune à ${formatFcfa(PROMO_OFFERS[0].price)} au lieu de ${formatFcfa(PROMO_OFFERS[0].oldPrice)} ; prix resto, ${formatRabbits(PROMO_OFFERS[1].rabbits)} de plus de 2 kg, à ${formatFcfa(PROMO_OFFERS[1].price)} au lieu de ${formatFcfa(PROMO_OFFERS[1].oldPrice)}. Retrait à Azaguié Gare ou livraison selon la zone, réservation par WhatsApp.`
+

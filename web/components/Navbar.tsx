@@ -115,7 +115,7 @@ function DesktopCardNav() {
         } as React.CSSProperties}
       >
         <div className="cf-nav-top">
-          <button className={'cf-hamburger' + (open ? ' open' : '')} onClick={toggle} aria-label="Menu" type="button">
+          <button className={'cf-hamburger' + (open ? ' open' : '')} onClick={toggle} aria-label="Menu" type="button" data-track="header_menu">
             <div className="cf-hline" />
             <div className="cf-hline" />
           </button>
@@ -123,7 +123,7 @@ function DesktopCardNav() {
           <Logo size={52} className="cf-nav-logo" onClick={closeNav} />
 
           <div className="cf-nav-right">
-            <ArrowButton href={WHATSAPP_URL} external solid onClick={closeNav}>
+            <ArrowButton href={WHATSAPP_URL} external solid onClick={closeNav} track="header_whatsapp">
               Commander
             </ArrowButton>
           </div>
@@ -144,7 +144,7 @@ function DesktopCardNav() {
             <div className="cf-card-label">Navigation</div>
             <div className="cf-card-links">
               {navLinks.map(link => (
-                <Link key={link.href} href={link.href} onClick={closeNav} className="cf-card-link">
+                <Link key={link.href} href={link.href} onClick={closeNav} className="cf-card-link" data-track="menu_link">
                   <ArrowIcon className="cf-card-link-arrow" />
                   <HoverFadeText>{link.label}</HoverFadeText>
                 </Link>
@@ -156,7 +156,7 @@ function DesktopCardNav() {
             <div className="cf-card-label">Contact</div>
             <div className="cf-card-links">
               {contactLinks.map(link => (
-                <Link key={link.href} href={link.href} onClick={closeNav} className="cf-card-link">
+                <Link key={link.href} href={link.href} onClick={closeNav} className="cf-card-link" data-track="menu_link">
                   <ArrowIcon className="cf-card-link-arrow" />
                   <HoverFadeText>{link.label}</HoverFadeText>
                 </Link>
@@ -322,6 +322,7 @@ function MobileStaggeredNav() {
         <button
           className="cf-mobile-toggle"
           onClick={toggleMenu}
+          data-track="header_menu"
           aria-label={open ? 'Fermer le menu' : 'Ouvrir le menu'}
           aria-expanded={open}
           type="button"
@@ -361,7 +362,7 @@ function MobileStaggeredNav() {
           <ul className="cf-mobile-list">
             {allLinks.map((link) => (
               <li className="cf-mobile-itemWrap" key={link.href}>
-                <Link href={link.href} className="cf-mobile-item" onClick={closeMenu}>
+                <Link href={link.href} className="cf-mobile-item" onClick={closeMenu} data-track="menu_link">
                   <HoverFadeText>{link.label}</HoverFadeText>
                   <span className="cf-mobile-item-arrow">
                     <ArrowIcon />
@@ -372,7 +373,7 @@ function MobileStaggeredNav() {
           </ul>
 
           <div className="cf-mobile-panel-footer">
-            <ArrowButton href={WHATSAPP_URL} external solid block onClick={closeMenu}>
+            <ArrowButton href={WHATSAPP_URL} external solid block onClick={closeMenu} track="header_whatsapp">
               Commander sur WhatsApp
             </ArrowButton>
           </div>

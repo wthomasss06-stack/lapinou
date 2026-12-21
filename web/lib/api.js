@@ -86,13 +86,6 @@ export const rabbitsApi = {
   stockSummary: () => apiFetch('/rabbits/admin/stock-summary'),
 }
 
-// ─── Tarification ─────────────────────────────────────────────────────────────
-// Tarif au kilo en vigueur côté serveur (public, lecture seule) — l'admin s'en
-// sert pour l'aperçu en direct ; le prix enregistré est calculé par l'API.
-export const pricingApi = {
-  get: () => apiFetch('/pricing'),
-}
-
 // ─── Admin ────────────────────────────────────────────────────────────────────
 export const adminApi = {
   login: (password) => apiFetch('/admin/login', {
@@ -112,7 +105,11 @@ export const adminApi = {
     sold:    (id)       => apiFetch(`/admin/reservations/${id}/sold`,   { method: 'PATCH' }),
   },
   analytics: {
-    stats:   () => apiFetch('/analytics/stats'),
+    stats:    () => apiFetch('/analytics/stats'),
+    // Analytique maison (visiteurs, sources, pays, boutons, entonnoir…) — onglet « Analytics »
+    overview: (days = 30)           => apiFetch(`/analytics/overview?days=${days}`),
+    visitors: (days = 30, page = 1) => apiFetch(`/analytics/visitors?days=${days}&page=${page}`),
+    journey:  (id)                  => apiFetch(`/analytics/visitors/${encodeURIComponent(id)}`),
   },
   dashboard: (days = 30) => apiFetch(`/admin/dashboard?days=${days}`),
 }

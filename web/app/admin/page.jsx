@@ -1,17 +1,19 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { LayoutDashboard, Rabbit, ClipboardList, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, Rabbit, ClipboardList, BarChart3, ChevronRight } from 'lucide-react'
 import AdminGate from '@/components/admin/AdminGate'
 import CustomCursor from '@/components/CustomCursor'
 import DashboardOverview from '@/components/admin/DashboardOverview'
 import RabbitsManager from '@/components/admin/RabbitsManager'
 import ReservationsManager from '@/components/admin/ReservationsManager'
+import AnalyticsPanel from '@/components/admin/AnalyticsPanel'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'rabbits', label: 'Lapins', icon: Rabbit },
   { id: 'reservations', label: 'Réservations', icon: ClipboardList },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
 ]
 
 export default function AdminPage() {
@@ -52,6 +54,7 @@ export default function AdminPage() {
         {tab === 'dashboard' && <DashboardOverview />}
         {tab === 'rabbits' && <RabbitsManager />}
         {tab === 'reservations' && <ReservationsManager />}
+        {tab === 'analytics' && <AnalyticsPanel />}
       </main>
     </AdminGate>
   )

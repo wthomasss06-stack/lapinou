@@ -127,13 +127,13 @@ export default function Footer() {
               <div className="contact-item">
                 <div className="contact-label">Téléphone</div>
                 <div className="contact-value">
-                  <a href="tel:+2250101314063" className="hover-target">+225 01 01 31 40 63</a>
+                  <a href="tel:+2250101314063" className="hover-target" data-track="footer_call">+225 01 01 31 40 63</a>
                 </div>
               </div>
               <div className="contact-item">
                 <div className="contact-label">WhatsApp</div>
                 <div className="contact-value">
-                  <a href={waHref} target="_blank" rel="noopener noreferrer" className="hover-target">+225 01 42 50 77 50</a>
+                  <a href={waHref} target="_blank" rel="noopener noreferrer" className="hover-target" data-track="footer_whatsapp">+225 01 42 50 77 50</a>
                 </div>
               </div>
               <div className="contact-item">
@@ -156,7 +156,7 @@ export default function Footer() {
             <h3>Navigation</h3>
             <ul>
               {NAV_LINKS.map((l) => (
-                <li key={l.href}><Link href={l.href} className="hover-target"><HoverFadeText>{l.label}</HoverFadeText></Link></li>
+                <li key={l.href}><Link href={l.href} className="hover-target" data-track="footer_link"><HoverFadeText>{l.label}</HoverFadeText></Link></li>
               ))}
             </ul>
           </div>
@@ -164,7 +164,7 @@ export default function Footer() {
             <h3>Informations</h3>
             <ul>
               {INFO_LINKS.map((l) => (
-                <li key={l.href}><Link href={l.href} className="hover-target"><HoverFadeText>{l.label}</HoverFadeText></Link></li>
+                <li key={l.href}><Link href={l.href} className="hover-target" data-track="footer_link"><HoverFadeText>{l.label}</HoverFadeText></Link></li>
               ))}
             </ul>
           </div>

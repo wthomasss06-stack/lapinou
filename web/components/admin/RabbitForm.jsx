@@ -1,9 +1,9 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Upload, Trash2, ImagePlus, CheckCircle2 } from 'lucide-react'
-import { rabbitsApi, pricingApi } from '@/lib/api'
-import { PRICE_PER_KG, formatFcfa, formatKg } from '@/lib/pricing'
+import { rabbitsApi } from '@/lib/api'
+import { formatFcfa, formatKg, PRICE_REFERENCE, PRICE_FLOOR } from '@/lib/pricing'
 import { resolvePhotoUrl } from '@/lib/status'
 import toast from 'react-hot-toast'
 
@@ -166,7 +166,7 @@ export default function RabbitForm({ rabbit, onSaved, onCancel }) {
     color:       rabbit?.color || '',
     gender:      rabbit?.gender || 'male',
     weight:      rabbit?.weight || '',
-    price:       rabbit?.price || '',
+    price:       rabbit?.price || PRICE_REFERENCE, // nouvelle fiche : prix de référence, à réduire si besoin
     priceNote:   rabbit?.priceNote || '',
     description: rabbit?.description || '',
     stock:       rabbit?.stock ?? '',
@@ -175,21 +175,12 @@ export default function RabbitForm({ rabbit, onSaved, onCancel }) {
   const [savedRabbit, setSavedRabbit] = useState(isEdit ? rabbit : null)
   const [step, setStep] = useState('form') // 'form' | 'photos'
 
-  // Tarif au kilo : lu sur l'API (même valeur que celle utilisée à
-  // l'enregistrement) ; repli sur la constante du site si l'API ne répond pas.
-  const [pricePerKg, setPricePerKg] = useState(PRICE_PER_KG)
-  useEffect(() => {
-    let cancelled = false
-    pricingApi.get()
-      .then(data => { if (!cancelled && data?.pricePerKg > 0) setPricePerKg(data.pricePerKg) })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [])
-
-  // Poids saisi ⇒ prix déduit (aperçu). La vraie valeur est calculée côté serveur.
+  // Le prix est SAISI à la main (montant en FCFA par lapin) — il n'est plus déduit du
+  // poids. Le poids reste un champ facultatif, purement informatif (affiché sur la fiche).
   const weightKg = parseFloat(String(form.weight).replace(',', '.'))
   const hasWeight = Number.isFinite(weightKg) && weightKg > 0
-  const autoPrice = hasWeight ? Math.round(weightKg * pricePerKg) : null
+  const priceValue = parseFloat(String(form.price).replace(',', '.'))
+  const hasPrice = Number.isFinite(priceValue) && priceValue >= 0
 
   function update(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -199,15 +190,20 @@ export default function RabbitForm({ rabbit, onSaved, onCancel }) {
     e.preventDefault()
     setLoading(true)
     try {
+      if (!hasPrice) {
+        toast.error('Saisissez le prix du lapin en FCFA (ex : 12500).')
+        return // le `finally` ci-dessous remet loading à false
+      }
+      if (Math.round(priceValue) < PRICE_FLOOR) {
+        toast.error(`Prix trop bas : minimum ${formatFcfa(PRICE_FLOOR)} (référence ${formatFcfa(PRICE_REFERENCE)}).`)
+        return
+      }
       const payload = {
         ...form,
         weight: hasWeight ? weightKg : null,
+        price:  Math.round(priceValue),
         stock:  form.stock === '' ? 0 : parseInt(form.stock, 10),
       }
-      // Avec un poids, on n'envoie PAS de prix : le serveur le calcule (poids × tarif/kg).
-      // Sans poids, le prix saisi à la main est utilisé.
-      if (hasWeight) delete payload.price
-      else payload.price = parseFloat(form.price)
 
       let result
       if (isEdit) {
@@ -322,13 +318,30 @@ export default function RabbitForm({ rabbit, onSaved, onCancel }) {
                 </div>
               </div>
 
-              {/* Poids ⇒ prix : le serveur calcule poids × tarif au kilo à l'enregistrement.
-                  L'aperçu ci-dessous utilise le même tarif (GET /api/pricing). */}
+              {/* Prix saisi à la main (FCFA, par lapin). Le poids est facultatif et
+                  purement informatif : il ne calcule plus le prix. */}
               <div className="rounded-xl border border-brand-border/40 bg-white/[0.03] p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-white/40 uppercase tracking-widest font-mono mb-1.5 block">Poids (kg)</label>
+                    <label htmlFor="rabbit-price" className="text-xs text-white/40 uppercase tracking-widest font-mono mb-1.5 block">Prix par lapin (FCFA) *</label>
                     <input
+                      id="rabbit-price"
+                      required
+                      type="number"
+                      inputMode="numeric"
+                      min={PRICE_FLOOR}
+                      step="500"
+                      value={form.price}
+                      onChange={e => update('price', e.target.value)}
+                      className="input-dark w-full px-3 py-2.5 rounded-lg text-sm font-bold text-caramel"
+                      placeholder="12500"
+                      aria-describedby="price-help"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="rabbit-weight" className="text-xs text-white/40 uppercase tracking-widest font-mono mb-1.5 block">Poids (kg) · facultatif</label>
+                    <input
+                      id="rabbit-weight"
                       type="number"
                       inputMode="decimal"
                       step="0.1"
@@ -340,27 +353,11 @@ export default function RabbitForm({ rabbit, onSaved, onCancel }) {
                       placeholder="1.5"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs text-white/40 uppercase tracking-widest font-mono mb-1.5 block">
-                      {hasWeight ? 'Prix (FCFA) · calculé' : 'Prix (FCFA) *'}
-                    </label>
-                    <input
-                      required={!hasWeight}
-                      readOnly={hasWeight}
-                      type="number"
-                      min="0"
-                      value={hasWeight ? autoPrice : form.price}
-                      onChange={e => update('price', e.target.value)}
-                      className={`input-dark w-full px-3 py-2.5 rounded-lg text-sm ${hasWeight ? 'opacity-70 cursor-not-allowed font-bold text-caramel' : ''}`}
-                      placeholder="35000"
-                      aria-describedby="price-help"
-                    />
-                  </div>
                 </div>
                 <p id="price-help" className="text-xs text-white/50 leading-relaxed">
-                  {hasWeight
-                    ? `${formatKg(weightKg)} × ${formatFcfa(pricePerKg)}/kg = ${formatFcfa(autoPrice)} — calculé par le serveur à l'enregistrement.`
-                    : `Saisissez un poids : le prix se déduit tout seul (${formatFcfa(pricePerKg)} le kilo). Sans poids, entrez le prix à la main.`}
+                  {hasPrice
+                    ? `Prix affiché au client : ${formatFcfa(Math.round(priceValue))} par lapin${hasWeight ? ` (poids indicatif : ${formatKg(weightKg)})` : ''}.`
+                    : `Référence ${formatFcfa(PRICE_REFERENCE)} par lapin, réductible jusqu\'à ${formatFcfa(PRICE_FLOOR)} au minimum. Le poids est donné à titre d\'information, il ne change pas le prix.`}
                 </p>
               </div>
 

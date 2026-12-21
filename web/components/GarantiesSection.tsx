@@ -88,7 +88,14 @@ export default function GarantiesSection() {
       const wrapper = wrapperRef.current
       if (!track || !wrapper) return
 
-      const getScrollAmount = () => -(track.scrollWidth - window.innerWidth)
+      // Distance à parcourir = largeur de la piste − largeur VISIBLE du wrapper.
+      // Avant : scrollWidth − window.innerWidth. Or la piste ne démarre pas au bord
+      // de l'écran mais à la marge de la section (24px) : le défilement s'arrêtait
+      // donc trop tôt et la dernière carte (« 04. Remise en Main Propre ») restait
+      // coupée à droite. On mesure maintenant par rapport au wrapper (même marge des
+      // deux côtés) ; le dernier margin-right est retiré en CSS pour que la carte
+      // finisse alignée sur la même marge que la première au départ.
+      const getScrollAmount = () => -Math.max(0, track.scrollWidth - wrapper.clientWidth)
       const tween = gsap.to(track, { x: getScrollAmount, ease: 'none' })
 
       const st = ScrollTrigger.create({
