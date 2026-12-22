@@ -34,11 +34,17 @@ try {
   process.exit(1)
 }
 
-// Migration automatique des tables (prisma db push), PILOTÉE PAR VARIABLES D'ENVIRONNEMENT :
-// uniquement si NODE_ENV=production ET RUN_DB_PUSH=1, via DIRECT_URL (connexion Neon sans pooler).
+// Migrations SQL ADDITIVES (api/prisma/sql/*.sql — création seulement, jamais de `prisma db push`),
+// PILOTÉES PAR VARIABLES D'ENVIRONNEMENT : uniquement si NODE_ENV=production ET RUN_DB_PUSH=1, via
+// DIRECT_URL (connexion Neon sans pooler, même base).
 // Ça tourne dans `npm install`, donc quelle que soit la « Build Command » configurée sur Render
 // (même le simple `npm install` par défaut) — rien à recopier dans le dashboard.
-// Un échec fait échouer le build : Render garde l'ancienne version en ligne. Voir db-migrate.js.
+// Un échec est signalé mais ne bloque pas le build (migrations additives + filet de sécurité au démarrage de l'API).
 const { migrateIfEnabled } = require('./db-migrate')
 const migrationCode = migrateIfEnabled()
-if (migrationCode !== 0) process.exit(migrationCode)
+if (migrationCode !== 0) {
+  // Non bloquant : ces migrations sont ADDITIVES (aucune perte possible) et l'API recrée de toute façon les
+  // tables manquantes à son démarrage (schema-bootstrap.service.js). On ne bloque donc pas un déploiement
+  // pour une simple erreur de configuration (DIRECT_URL absente/mauvaise…) — mais on le dit clairement.
+  console.warn('[postinstall] ⚠️  Migration au déploiement non appliquée (voir [db-migrate] ci-dessus). Le build continue ; l\'API créera les tables manquantes à son démarrage. Corrige DIRECT_URL pour supprimer cet avertissement.')
+}

@@ -130,8 +130,9 @@ model VisitStats {
 // adresse IP, aucun user-agent brut, aucun lien avec Reservation : seulement pays /
 // région / ville approximatifs, type d'appareil, navigateur, provenance, pages et
 // boutons. Détail purgé au-delà de 90 jours (services/analytics.service.js).
-// Tables créées automatiquement à chaque déploiement de l'API (render.yaml : prisma db push) ;
-// à la main si besoin : `cd api && npm run db:push:prod`.
+// Tables créées au déploiement de l'API par api/prisma/sql/001_analytics_tables.sql (SQL ADDITIF, voir
+// api/scripts/db-migrate.js) — PAS par `prisma db push`, qui supprimerait les tables d'une autre appli
+// de la même base. ⚠️ Modifier ces modèles = modifier aussi le fichier SQL (api/test/db-migrate.test.js vérifie).
 model VisitorSession {
   id                 String         @id @default(cuid())
   visitorKey         String         @unique

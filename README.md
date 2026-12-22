@@ -669,25 +669,32 @@ Port de l'analytique du site de Meera. **Uniquement pour les visiteurs qui ont c
 
 ---
 
-## Migration automatique des tables (Neon, deux URL)
+## Migration automatique des tables (Neon, deux URL) — ADDITIVE uniquement
 
-Les tables sont créées / mises à jour à chaque déploiement de l'API (`prisma db push`), **sans rien recopier dans le dashboard Render** : tout est piloté par des variables d'environnement.
+> ⛔ **Ne jamais lancer `prisma db push` (ni `--accept-data-loss`) sur la base de production.** La base Neon contient aussi les tables d'une autre application (`orders`, `users`, `restaurants`, `token_blacklist_*`…). `db push` aligne *toute* la base sur le schéma de Rabbit : le 21/12/2026 il voulait les **supprimer** (Prisma a refusé sans `--accept-data-loss`, rien n'a été perdu). La production ne passe donc plus par `db push`.
+
+À chaque déploiement de l'API, `api/scripts/db-migrate.js` applique les fichiers `api/prisma/sql/*.sql` : du SQL **idempotent qui ne fait que créer ce qui manque** (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`…). Il tourne dans le `postinstall` de `npm install`, donc **rien à recopier dans la Build Command Render** (relié en Blueprint ou non).
 
 | Variable (Render) | Rôle |
 |---|---|
-| `DATABASE_URL` | URL Neon **avec pooler** (hôte `…-pooler…`) — utilisée par l'API au quotidien. |
-| `DIRECT_URL` | **Même base**, URL **sans pooler** (même hôte sans `-pooler`) — utilisée **seulement** par la migration. `db push` passe mal par PgBouncer. |
-| `RUN_DB_PUSH` | `0` par sécurité après détection de suppressions de tables non vides ; ne remettre à `1` qu'après vérification du schéma et de la base visée. |
-| `NODE_ENV` | `production` (déjà dans `render.yaml`). |
-
-**Comment ça marche :** la Build Command reste le simple `npm install`. Son `postinstall` (`api/scripts/generate-prisma-client.js`) génère le client Prisma puis appelle `api/scripts/db-migrate.js`, qui lance `prisma db push --schema=prisma/schema.production.prisma --skip-generate` avec `DATABASE_URL` remplacée **par `DIRECT_URL` pour ce seul processus** (le schéma et l'API ne changent pas). Ça marche donc que le service soit relié en Blueprint ou non ; si les variables ne sont pas synchronisées depuis `render.yaml`, les ajouter à la main dans *Environment*.
+| `DATABASE_URL` | URL Neon **avec pooler** (hôte `…-pooler…`) — l'API au quotidien. |
+| `DIRECT_URL` | **La même base** (même nom), URL **sans pooler** (hôte sans `-pooler`) — la migration seulement. ⚠️ Pas une autre base. |
+| `RUN_DB_PUSH` | `1` = appliquer les migrations au déploiement ; `0` ou supprimée = coupé. (Nom hérité de l'ancien `db push`, conservé.) |
+| `NODE_ENV` | `production` (dans `render.yaml`). |
 
 **Garde-fous :**
-- Pooler sans `DIRECT_URL` (ou `DIRECT_URL` qui pointe vers le pooler) → le déploiement échoue avec un message clair, plutôt que de migrer via PgBouncer. Si `DATABASE_URL` est déjà l'URL directe, elle sert de repli.
-- Pas de `--accept-data-loss` ni `--force-reset` : un changement destructif (colonne supprimée…) fait échouer le build, **Render garde l'ancienne version en ligne**, rien n'est perdu.
-- Si Prisma propose de supprimer des tables existantes, laisser `RUN_DB_PUSH=0` et vérifier que `DATABASE_URL`/`DIRECT_URL` ciblent la bonne base et que le schéma Prisma correspond avant toute migration.
+- **Additif seulement** : un fichier SQL contenant `DROP`, `TRUNCATE`, `DELETE FROM`, `UPDATE … SET`, `RENAME`, `ALTER COLUMN`, `INSERT`, `GRANT`… est **refusé avant toute exécution** (`lintSql`, testé).
+- **Garde « bonne base »** : chaque fichier commence par vérifier que la table `"Rabbit"` existe. Si `DIRECT_URL` vise une autre base, rien n'est créé et le déploiement échoue avec un message clair.
+- Pooler sans `DIRECT_URL` (ou `DIRECT_URL` vers le pooler) → échec explicite plutôt que migration via PgBouncer. Si `DATABASE_URL` est déjà l'URL directe, elle sert de repli.
 - Aucun identifiant dans les journaux (seulement l'hôte). Inactif en local (`NODE_ENV` ≠ `production`).
-- Pourquoi pas dans `web/vercel.json` : Vercel ne sert que le site, n'a pas les URL de la base, et un build de prévisualisation toucherait sinon la base de production.
+- Pas dans `web/vercel.json` : Vercel n'a pas les URL de la base, et un build de prévisualisation toucherait la prod.
 
-**À la main (secours) :** `cd api && DATABASE_URL=… DIRECT_URL=… npm run db:push:prod`.
+**Filet de sécurité au démarrage de l'API** (`api/src/services/schema-bootstrap.service.js`) : à chaque démarrage en production, l'API applique elle-même ces mêmes fichiers SQL additifs avec sa `DATABASE_URL` — **sans dépendre** de `RUN_DB_PUSH`, de `DIRECT_URL`, de la Build Command ni du Blueprint. Les tables analytics existent donc dès que la nouvelle version de l'API tourne, même si la migration du déploiement n'a pas eu lieu. Mêmes garanties : SQL contrôlé (`lintSql`), idempotent, refus si la table `"Rabbit"` est absente (mauvaise base), une relance après une courte pause si deux instances démarrent en même temps, et **jamais bloquant** (en cas d'échec l'API démarre quand même). Cherche `[schema]` dans les journaux Render : `✓ Tables à jour` = OK ; `✗ Base inattendue` = `DATABASE_URL` ne vise pas la base de Rabbit. Désactivation : `STARTUP_MIGRATE=0`.
 
+**Ajouter une table/colonne plus tard :** créer `api/prisma/sql/002_xxx.sql` (additif, idempotent, même garde `to_regclass('"Rabbit"')`) **et** modifier le schéma Prisma ; `npm test` vérifie que les deux restent identiques (colonnes, types, défauts, index, clé étrangère). Les fichiers sont rejoués à chaque déploiement : ils doivent donc pouvoir tourner 100 fois sans effet.
+
+**Tout premier démarrage d'une base VIDE** (nouvelle base dédiée) : un `prisma db push --schema=prisma/schema.production.prisma` à la main, une seule fois, est sans danger — jamais sur une base qui contient autre chose.
+
+**À la main (secours) :** `cd api && DATABASE_URL=… DIRECT_URL=… npm run db:push:prod` (même migrateur additif ; le script racine `npm run db:push:prod` y renvoie aussi).
+
+**Recommandation :** donner à Rabbit sa **propre base Neon** (ou un schéma Postgres dédié) plutôt que de partager celle d'une autre appli.

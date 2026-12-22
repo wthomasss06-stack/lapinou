@@ -22,7 +22,7 @@ const startOfAbidjanDay = (now) => new Date(Date.UTC(now.getUTCFullYear(), now.g
 /** Transforme « table inexistante » (db push pas encore lancé en prod) en message clair pour l'admin. */
 function explainMissingTables(error) {
   if (error && (error.code === 'P2021' || error.code === 'P2022')) {
-    const err = new Error('Les tables d’analytique n’existent pas encore dans la base. Redéploie l’API sur Render (elles sont créées automatiquement au build) ou lance « npm run db:push:prod » dans le dossier api, puis recharge.')
+    const err = new Error('Les tables d’analytique n’existent pas encore dans la base. Redémarre l’API sur Render : elle les crée toute seule au démarrage (cherche « [schema] » dans les journaux). Secours : « npm run db:push:prod » dans le dossier api.')
     err.status = 503
     return err
   }

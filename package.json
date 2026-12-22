@@ -15,7 +15,7 @@
     "db:studio":       "prisma studio",
     "db:reset":        "prisma db push --force-reset",
 
-    "db:push:prod":    "prisma db push --schema=prisma/schema.production.prisma",
+    "db:push:prod":    "npm --prefix api run db:push:prod",
     "db:seed:prod":    "prisma db seed --schema=prisma/schema.production.prisma",
     "db:studio:prod":  "prisma studio --schema=prisma/schema.production.prisma",
 

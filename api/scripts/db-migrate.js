@@ -1,24 +1,37 @@
 // api/scripts/db-migrate.js
 // ═══════════════════════════════════════════════════════════════════
-//  Création / mise à jour des tables de la base de PRODUCTION (Neon) — `prisma db push`.
+//  Migration de la base de PRODUCTION (Neon) — ADDITIVE UNIQUEMENT. Jamais de `prisma db push`.
+//
+//  Pourquoi : la base visée contient aussi les tables d'une autre application (orders, users,
+//  restaurants…). `prisma db push` aligne TOUTE la base sur le schéma de Rabbit : il voulait donc
+//  les SUPPRIMER (le 21/12/2026, Prisma a refusé sans --accept-data-loss : rien n'a été perdu).
+//  Ici on exécute à la place des fichiers SQL idempotents (api/prisma/sql/*.sql) qui ne font que
+//  CRÉER ce qui manque (`CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`…).
+//
+//  Garde-fous :
+//    • lintSql() REFUSE d'exécuter un fichier contenant DROP, TRUNCATE, DELETE FROM, UPDATE … SET,
+//      RENAME, ALTER COLUMN… — avant même de se connecter ;
+//    • chaque fichier commence par une garde qui vérifie que la base est bien celle de Rabbit
+//      (table "Rabbit" présente) : si DIRECT_URL pointe ailleurs, rien n'est touché ;
+//    • aucune adresse ni mot de passe dans les journaux (seulement l'hôte).
 //
 //  Deux URL Neon, deux rôles :
 //    • DATABASE_URL = URL AVEC pooler (« …-pooler… ») → utilisée par l'API au quotidien ;
-//    • DIRECT_URL   = URL SANS pooler (connexion directe) → utilisée ICI, seulement pour la
-//                     migration : `db push` passe mal par PgBouncer (le pooler).
-//  Le script lance `prisma db push` avec DATABASE_URL remplacée par DIRECT_URL, dans le
-//  processus de la migration uniquement — le schéma Prisma et l'API ne changent pas.
+//    • DIRECT_URL   = MÊME base (même nom), URL SANS pooler → utilisée ICI seulement : les scripts
+//                     passent mal par PgBouncer. DATABASE_URL est remplacée par DIRECT_URL dans le
+//                     processus de la migration uniquement.
 //
-//  Déclenchement, piloté par variables d'environnement (aucune commande de build à recopier
-//  dans le dashboard Render) :
-//    • au déploiement : generate-prisma-client.js (postinstall, lancé par `npm install`)
-//      appelle migrateIfEnabled() → ne fait quelque chose que si NODE_ENV=production ET
-//      RUN_DB_PUSH=1 (mettre RUN_DB_PUSH=0 ou la retirer pour couper) ;
-//    • à la main : `npm run db:push:prod` (lance toujours la migration).
+//  Déclenchement, piloté par variables d'environnement (aucune commande de build à recopier) :
+//    • au déploiement : generate-prisma-client.js (postinstall) appelle migrateIfEnabled() → seulement
+//      si NODE_ENV=production ET RUN_DB_PUSH=1 (nom conservé ; = « appliquer les migrations SQL »).
+//      Mettre RUN_DB_PUSH=0 (ou la retirer) pour couper ;
+//    • à la main : `npm run db:push:prod` (même chose, sans `db push`).
 //
-//  Sécurité : pas de --accept-data-loss ni --force-reset. Un changement destructif fait
-//  ÉCHOUER la migration → le build échoue → Render garde l'ancienne version en ligne.
-//  Les identifiants ne sont jamais affichés (seulement l'hôte).
+//  Ajouter une table/colonne plus tard : créer prisma/sql/002_xxx.sql (additif + idempotent, avec la
+//  même garde), l'ajouter AUSSI au schéma Prisma. Le test api/test/db-migrate.test.js vérifie que le
+//  SQL et le schéma ne divergent pas.
+//  Base VIDE (tout premier démarrage d'une nouvelle base) : `prisma db push` à la main, une fois — jamais
+//  sur une base qui contient autre chose.
 // ═══════════════════════════════════════════════════════════════════
 
 const { spawnSync } = require('child_process')
@@ -26,6 +39,7 @@ const path = require('path')
 
 const API_ROOT = path.resolve(__dirname, '..')
 const SCHEMA = 'prisma/schema.production.prisma'
+const { SQL_DIR, stripSqlComments, lintSql, readSqlFiles } = require('../src/lib/sql-migrations')
 
 function parse(url) {
   try {
@@ -84,19 +98,40 @@ function defaultRun(args, env) {
 }
 
 /**
- * Lance `prisma db push` sur la base de production. Retourne un code de sortie (0 = succès).
- * `run` et `log` sont injectables (tests).
+ * Applique les migrations SQL additives sur la base de production. Retourne un code de sortie (0 = succès).
+ * `run`, `log` et `files` sont injectables (tests).
  */
-function migrate({ env = process.env, run = defaultRun, log = console.log } = {}) {
+function migrate({ env = process.env, run = defaultRun, log = console.log, files = readSqlFiles() } = {}) {
   const resolved = resolveDirectUrl(env)
   if (!resolved.ok) {
     log(`[db-migrate] ✗ ${resolved.error}`)
     return 1
   }
-  log(`[db-migrate] Migration de la base ${hostOf(resolved.directUrl)} via ${resolved.source}${resolved.source === 'DATABASE_URL' ? ' (DIRECT_URL absente, DATABASE_URL déjà directe)' : ''}…`)
-  const code = run(['db', 'push', `--schema=${SCHEMA}`, '--skip-generate'], { ...env, DATABASE_URL: resolved.directUrl })
-  log(code === 0 ? '[db-migrate] ✓ Tables à jour.' : `[db-migrate] ✗ prisma db push a échoué (code ${code}). Si c’est un changement destructif, il est refusé volontairement : rien n’a été modifié.`)
-  return code
+  if (files.length === 0) {
+    log('[db-migrate] ✗ Aucun fichier SQL dans api/prisma/sql : rien à appliquer.')
+    return 1
+  }
+  // 1) On vérifie TOUS les fichiers avant d'en exécuter un seul.
+  for (const file of files) {
+    const bad = lintSql(file.sql)
+    if (bad.length > 0) {
+      log(`[db-migrate] ✗ ${file.name} refusé : contient ${bad.join(', ')}. Les migrations de production doivent rester additives (création seulement). Rien n'a été exécuté.`)
+      return 1
+    }
+  }
+  // 2) Exécution, dans l'ordre, via la connexion directe.
+  log(`[db-migrate] Migrations additives sur la base ${hostOf(resolved.directUrl)} via ${resolved.source}${resolved.source === 'DATABASE_URL' ? ' (DIRECT_URL absente, DATABASE_URL déjà directe)' : ''}…`)
+  const childEnv = { ...env, DATABASE_URL: resolved.directUrl }
+  for (const file of files) {
+    const code = run(['db', 'execute', `--file=prisma/sql/${file.name}`, `--schema=${SCHEMA}`], childEnv)
+    if (code !== 0) {
+      log(`[db-migrate] ✗ ${file.name} a échoué (code ${code}). Aucune suppression n'est possible avec ces fichiers ; si le message parle de « Base inattendue », DIRECT_URL ne vise pas la base de Rabbit.`)
+      return code
+    }
+    log(`[db-migrate] ✓ ${file.name}`)
+  }
+  log('[db-migrate] ✓ Tables à jour.')
+  return 0
 }
 
 /** Appelée par le postinstall : ne migre que si NODE_ENV=production ET RUN_DB_PUSH=1. */
@@ -110,7 +145,7 @@ function migrateIfEnabled(options = {}) {
   return migrate(options)
 }
 
-module.exports = { SCHEMA, isPooledUrl, isPostgres, hostOf, resolveDirectUrl, migrate, migrateIfEnabled }
+module.exports = { SCHEMA, SQL_DIR, isPooledUrl, isPostgres, hostOf, resolveDirectUrl, lintSql, stripSqlComments, readSqlFiles, migrate, migrateIfEnabled }
 
 // Lancement direct : `node scripts/db-migrate.js` (= npm run db:push:prod)
 if (require.main === module) {

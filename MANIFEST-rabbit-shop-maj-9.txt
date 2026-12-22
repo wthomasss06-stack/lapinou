@@ -1,0 +1,33 @@
+# Manifeste — rabbit-shop-complet-maj-9.zip   (PROJET COMPLET, basé sur TA version rabbit-shop_ee.zip)
+# Statut : PREPARE. api `npm test` 71/71 (dont tes tests d'upload Cloudinary), 4 schémas Prisma valides.
+#          Création des tables TESTÉE sur PostgreSQL 16 : vrai server.js + base sans les tables analytics + tables d'une autre
+#          appli → tables créées au démarrage, données étrangères intactes, redémarrages sans effet, mauvaise base refusée.
+#          NON testé : le client Prisma réel et `prisma db execute` (moteur bloqué dans le sandbox). NON déployé.
+
+[cause du « la table analytics n'a pas migré »]
+Ta version (maj-7) utilisait encore `prisma db push`, qui voulait supprimer des tables d'une autre appli ; après le refus,
+RUN_DB_PUSH avait été remis à "0" → plus aucune migration ne tournait.
+
+[correctif]
+api/prisma/sql/001_analytics_tables.sql          (NOUVEAU : création seule des 2 tables, garde table "Rabbit")
+api/src/lib/sql-migrations.js                    (NOUVEAU : contrôle additif, découpage, application)
+api/src/services/schema-bootstrap.service.js     (NOUVEAU : crée les tables manquantes au DÉMARRAGE de l'API)
+api/src/server.js                                (appelle le démarrage ci-dessus, sans bloquer)
+api/scripts/db-migrate.js                        (plus de db push ; SQL additif via `prisma db execute`)
+api/scripts/generate-prisma-client.js            (un échec de migration avertit mais ne bloque plus le build)
+api/src/services/analytics.service.js            (message d'erreur de l'onglet)
+api/test/db-migrate.test.js, api/test/schema-bootstrap.test.js
+render.yaml                                      (RUN_DB_PUSH="1" ; documentation)
+package.json (racine)                            (db:push:prod → migrateur sûr)
+api/prisma/schema*.prisma, prisma/schema*.prisma (commentaires), README.md
+
+[tes changements conservés]
+upload-images-to-cloudinary.js + son test, POSTER_VERSION 2026-12-21, .gitignore, MANIFEST-7.
+
+[à faire sur Render / Vercel]
+1. Appliquer ce zip et déployer l'API. Journaux attendus : « [schema] ✓ Tables à jour ».
+2. TRACK_SHARED_SECRET : même valeur sur Render ET Vercel — sans lui, les tables existent mais AUCUNE visite n'est enregistrée.
+3. Rien d'autre n'est obligatoire pour les tables (RUN_DB_PUSH / DIRECT_URL ne servent plus qu'à la migration au build).
+
+[non_inclus]
+.env, .env.production, api/.env, web/.env.local (secrets : garde les tiens) ; *.db ; node_modules/ ; web/public/ (absent de ton zip)
